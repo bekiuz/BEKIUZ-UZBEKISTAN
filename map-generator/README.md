@@ -3,15 +3,22 @@
 The first pipeline stage checks administrative boundary data before any Minecraft
 terrain is generated.
 
-## 1. Prepare the ADM1 file
+## 1. Download the ADM1 file
 
-Obtain an Uzbekistan ADM1 GeoJSON release from geoBoundaries. Confirm the release
-metadata and license before using or redistributing it. The expected dataset has
-14 first-level units: 12 regions, the Republic of Karakalpakstan, and Tashkent city.
+The downloader requests the current geoBoundaries `gbOpen` Uzbekistan ADM1 metadata,
+uses its published GeoJSON download URL, and stores both the geometry and original
+metadata locally. The current API record reports 14 features and an ODbL 1.0 license;
+check the saved metadata again before redistribution.
 
-Keep the original download at:
+From the repository root, run:
 
-`map-data/raw/uzbekistan-adm1.geojson`
+```bash
+python map-generator/download_admin_boundaries.py
+```
+
+The files are saved as `map-data/raw/uzbekistan-adm1.geojson` and
+`map-data/raw/uzbekistan-adm1.metadata.json`. The raw data folder is intentionally
+excluded from normal Git commits.
 
 Do not commit large raw datasets unless the repository maintainers explicitly
 choose a suitable storage and licensing approach.
