@@ -10,7 +10,7 @@ Recreate Uzbekistan as a geographically grounded Minecraft Java world first, wit
 2. **Elevation:** Copernicus DEM GLO-90; plan and verify source tiles, download, mosaic, and clip to Uzbekistan.
 3. **Terrain tiles:** reproject elevation into one national Lambert Conformal Conic CRS and encode tile-local 16-bit heightmaps.
 4. **Mapped features:** Geofabrik's Uzbekistan OpenStreetMap extract; export roads, buildings, shops, amenities, waterways, transport and points of interest.
-5. **Minecraft placement:** project OSM geometries into the same regional UTM coordinates and write tile-local object manifests.
+5. **Minecraft placement:** project OSM geometries into the same national coordinates and write tile-local object manifests.
 6. **World export:** convert heightmaps and object manifests into real Java Edition chunks, roads and structures. This stage is not complete yet.
 
 ## Repository boundaries
