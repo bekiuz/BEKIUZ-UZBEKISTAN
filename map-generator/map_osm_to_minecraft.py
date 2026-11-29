@@ -13,6 +13,8 @@ from pathlib import Path
 from pyproj import Transformer
 from shapely.geometry import box, shape, mapping
 from shapely.ops import transform as transform_geometry
+from shapely.prepared import prep
+from shapely.strtree import STRtree
 
 CATEGORY_KEYS = ("shop", "amenity", "building", "highway", "tourism", "leisure", "historic", "public_transport", "railway", "waterway")
 
@@ -79,9 +81,21 @@ def convert(osm_path: Path, boundary_path: Path, tile_index_path: Path, output_d
     if not regions or not tiles:
         raise ValueError("Administrative regions and heightmap tiles are required.")
 
-    by_region = defaultdict(list)
-    for tile in tiles:
-        by_region[tile["region_code"]].append(tile)
+    region_runtime = []
+    for region in regions:
+        region_tiles = [tile for tile in tiles if tile["region_code"] == region["code"]]
+        tile_geometries = [
+            box(tile["bounds_m"]["west"], tile["bounds_m"]["south"],
+                tile["bounds_m"]["east"], tile["bounds_m"]["north"])
+            for tile in region_tiles
+        ]
+        region_runtime.append({
+            "region": region,
+            "prepared_geometry": prep(region["geometry"]),
+            "tiles": region_tiles,
+            "tile_geometries": tile_geometries,
+            "tile_tree": STRtree(tile_geometries) if tile_geometries else None,
+        })
     tile_features = defaultdict(list)
     for feature in osm.get("features", []):
         if not feature.get("geometry"):
@@ -99,19 +113,20 @@ def convert(osm_path: Path, boundary_path: Path, tile_index_path: Path, output_d
         stable_id = f"{osm_type}/{osm_id}" if osm_id else "feature/" + hashlib.sha256(json.dumps({"geometry": feature["geometry"], "tags": tags}, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
         kind = category(tags)
 
-        for region in regions:
-            region_tiles = by_region.get(region["code"], [])
-            if not region_tiles:
+        try:
+            projected = transform_geometry(regions[0]["transformer"].transform, geom_wgs)
+        except Exception:
+            continue
+        for runtime in region_runtime:
+            region = runtime["region"]
+            tree = runtime["tile_tree"]
+            if tree is None or not runtime["prepared_geometry"].intersects(projected):
                 continue
-            try:
-                projected = transform_geometry(region["transformer"].transform, geom_wgs)
-                if not projected.intersects(region["geometry"]):
-                    continue
-            except Exception:
-                continue
-            for tile in region_tiles:
+            for tile_index in tree.query(projected):
+                tile_index = int(tile_index)
+                tile = runtime["tiles"][tile_index]
+                tile_bounds = runtime["tile_geometries"][tile_index]
                 bounds = tile["bounds_m"]
-                tile_bounds = box(bounds["west"], bounds["south"], bounds["east"], bounds["north"])
                 clipped = projected.intersection(tile_bounds).intersection(region["geometry"])
                 if clipped.is_empty:
                     continue
