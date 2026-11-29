@@ -48,14 +48,18 @@ jobs:
         run: python map-generator/plan_dem_tiles.py
       - name: Verify planned DEM tiles against official bucket index
         run: python map-generator/verify_dem_tiles.py
+      - name: Download one verified DEM sample near Tashkent
+        run: python map-generator/download_dem_sample.py
       - name: Upload validated map data
         uses: actions/upload-artifact@v4
         with:
-          name: uzbekistan-boundaries-and-dem-plan
+          name: uzbekistan-boundaries-and-dem-sample
           path: |
             map-data/raw/uzbekistan-adm1.geojson
             map-data/raw/uzbekistan-adm1.metadata.json
             map-data/processed/uzbekistan-dem-tile-plan.json
             map-data/processed/uzbekistan-dem-available-tile-plan.json
+            map-data/raw/dem-samples/*.tif
+            map-data/raw/dem-samples/*.metadata.json
           if-no-files-found: error
           retention-days: 14
