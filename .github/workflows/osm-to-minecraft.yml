@@ -6,20 +6,25 @@ on:
       osm_run_id:
         description: "Successful OSM import workflow run ID"
         required: true
-        default: "46277852494"
+        default: "46279933863"
         type: string
       terrain_run_id:
         description: "Successful terrain workflow run ID"
         required: true
-        default: "46277821890"
+        default: "46280344129"
         type: string
+  push:
+    paths:
+      - "map-generator/map_osm_to_minecraft.py"
+      - "tests/test_map_osm_to_minecraft.py"
+      - ".github/workflows/osm-to-minecraft.yml"
   workflow_run:
     workflows: ["Rebuild Minecraft terrain tiles from verified DEM"]
     types: [completed]
 
 env:
-  OSM_RUN_ID: ${{ inputs.osm_run_id || '46277852494' }}
-  TERRAIN_RUN_ID: ${{ github.event.workflow_run.id || inputs.terrain_run_id || '46279996885' }}
+  OSM_RUN_ID: ${{ inputs.osm_run_id || '46279933863' }}
+  TERRAIN_RUN_ID: ${{ github.event.workflow_run.id || inputs.terrain_run_id || '46280344129' }}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
