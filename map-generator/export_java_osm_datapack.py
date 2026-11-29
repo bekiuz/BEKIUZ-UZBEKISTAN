@@ -146,7 +146,7 @@ def export(objects_dir: Path, tile_index_path: Path, heightmap_dir: Path, output
                 counts["roads"] += 1
             elif render_as == "building_footprint":
                 draw_geometry(ImageDraw.Draw(building_fill), geom, fill=1)
-                draw_geometry(ImageDraw.Draw(building_wall), geom, fill=1, outline=1, width=2)
+                draw_geometry(ImageDraw.Draw(building_wall), geom, fill=0, outline=1, width=2)
                 counts["buildings"] += 1
             elif render_as == "water":
                 draw_geometry(ImageDraw.Draw(water), geom, fill=1, width=2)
