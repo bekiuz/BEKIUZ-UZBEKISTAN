@@ -47,3 +47,23 @@ python -m unittest discover -s tests -v
 Start with Copernicus DEM GLO-90 for a globally available baseline. Consider
 GLO-30 only after confirming current account eligibility and download access.
 Preserve the required attribution in distributed project materials.
+
+## 5. Verify and download a first DEM sample
+
+The pipeline checks planned tile names against the official Copernicus S3 tile index,
+then downloads one GLO-90 sample tile around Tashkent:
+
+```bash
+python map-generator/plan_dem_tiles.py
+python map-generator/verify_dem_tiles.py
+python map-generator/download_dem_sample.py
+```
+
+The sample downloader selects the verified tile containing 41.3° N, 69.2° E.
+It checks the TIFF header and records the source URL, UTC download time, file size,
+SHA-256 checksum, and attribution in a metadata sidecar. The raster is stored under
+`map-data/raw/dem-samples/` and is not committed to Git. GitHub Actions uploads it
+as a temporary artifact for inspection.
+
+This is deliberately one sample tile only. It is not the full Uzbekistan DEM mosaic
+and does not yet generate Minecraft terrain.
