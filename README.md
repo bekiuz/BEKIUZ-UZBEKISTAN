@@ -37,7 +37,7 @@ Potential sources include OpenStreetMap for mapped features and Copernicus DEM f
 
 ## Getting started
 
-The first available tool is a lightweight GeoJSON inspector:
+The available preparation tools include a GeoJSON inspector and a Copernicus DEM tile planner. The planner runs after boundary acquisition in GitHub Actions and publishes its tile manifest as an artifact. It plans tile URLs but does not yet download elevation rasters.\n\nThe first available tool is a lightweight GeoJSON inspector:
 
 ```bash
 python map-generator/inspect_geojson.py path/to/dataset.geojson
@@ -52,7 +52,8 @@ It validates basic GeoJSON structure and reports the feature count and coordinat
 - [x] First GeoJSON inspection utility
 - [ ] Select a documented map projection and world scale
 - [ ] Acquire and validate Uzbekistan boundary data
-- [ ] Acquire elevation tiles and build a terrain prototype
+- [x] Build a reproducible Copernicus DEM tile plan from national boundaries
+- [ ] Download and mosaic elevation tiles; build a terrain prototype
 - [ ] Create the first playable test region
 - [ ] Add cities, roads, rivers, and landmark structures
 - [ ] Add wildlife, NPCs, items, and AI gameplay systems
