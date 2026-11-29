@@ -33,7 +33,7 @@
       "resolution_m": 90,
       "source_page": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
       "license": "Free and open under the applicable Copernicus DEM terms; preserve the required attribution notice.",
-      "status": "national-mosaic-workflow-successful; heightmap-generation-under-validation",
+      "status": "national-heightmaps-successful; one-tile-Java-datapack-prototype-successful; full-country-world-export-pending",
       "attribution": "© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
       "access": {
         "distribution": "Public Amazon S3 bucket",
