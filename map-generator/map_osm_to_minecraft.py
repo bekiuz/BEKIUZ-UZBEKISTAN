@@ -7,7 +7,6 @@ import json
 import re
 from collections import defaultdict
 from datetime import datetime, timezone
-from math import floor
 from pathlib import Path
 
 from pyproj import Transformer
@@ -37,6 +36,10 @@ def coordinates(value):
 
 
 def load_regions(boundaries: dict) -> list[dict]:
+    config_path = Path(__file__).resolve().parents[1] / "config" / "world.json"
+    world_config = json.loads(config_path.read_text(encoding="utf-8"))
+    world_crs = world_config["terrain"]["world_projection"]["proj4"]
+    transformer = Transformer.from_crs("EPSG:4326", world_crs, always_xy=True)
     regions = []
     for index, feature in enumerate(boundaries.get("features", []), 1):
         geometry = feature.get("geometry")
@@ -46,18 +49,14 @@ def load_regions(boundaries: dict) -> list[dict]:
         coords = list(coordinates(geometry.get("coordinates", [])))
         if not coords:
             continue
-        lon = (min(p[0] for p in coords) + max(p[0] for p in coords)) / 2
-        lat = (min(p[1] for p in coords) + max(p[1] for p in coords)) / 2
-        zone = max(1, min(60, int(floor((lon + 180) / 6)) + 1))
-        epsg = (32600 if lat >= 0 else 32700) + zone
-        transformer = Transformer.from_crs("EPSG:4326", f"EPSG:{epsg}", always_xy=True)
-        # Both the OSM feature and region mask must be in the same projected CRS.
+        # Every region and OSM feature uses the same national CRS for a continuous world grid.
         projected_region = transform_geometry(transformer.transform, shape(geometry))
         regions.append({
             "name": str(props.get("shapeName") or f"region-{index}"),
             "code": str(props.get("shapeISO") or f"UZ-{index:02d}"),
             "geometry": projected_region,
             "transformer": transformer,
+            "crs": world_crs,
         })
     return regions
 
