@@ -17,6 +17,13 @@ class OSMToMinecraftTests(unittest.TestCase):
         self.assertEqual(MODULE.category({"highway": "residential"}), "highway")
         self.assertEqual(MODULE.category({"name": "No tagged type"}), "other")
 
+    def test_minecraft_style_mapping(self):
+        road = MODULE.minecraft_style({"highway": "primary"}, "highway")
+        self.assertEqual(road["surface_block"], "minecraft:gray_concrete")
+        self.assertEqual(road["width_blocks"], 4)
+        school = MODULE.minecraft_style({"amenity": "school"}, "amenity")
+        self.assertEqual(school["marker_block"], "minecraft:bookshelf")
+
     def test_local_coordinate_conversion(self):
         from shapely.geometry import Point
         local = MODULE.block_geometry(Point(130, 170), 100, 200, 10)
@@ -81,6 +88,8 @@ class OSMToMinecraftTests(unittest.TestCase):
             manifest = json.loads((output / "uz-tst-test-objects.json").read_text(encoding="utf-8"))
             self.assertEqual(manifest["features"][0]["category"], "shop")
             self.assertEqual(manifest["features"][0]["name"], "Test Shop")
+            self.assertEqual(manifest["features"][0]["minecraft"]["marker_block"], "minecraft:barrel")
+            self.assertEqual(manifest["features"][0]["minecraft"]["render_as"], "poi")
 
 
 if __name__ == "__main__":
