@@ -10,7 +10,7 @@ SPEC.loader.exec_module(MODULE)
 
 class OSMImportTests(unittest.TestCase):
     def test_filter_includes_required_map_categories(self):
-        for tag in ("nwr/shop", "nwr/amenity", "nwr/highway", "nwr/building", "nwr/tourism"):
+        for tag in ("nwr/shop", "nwr/amenity", "nwr/highway", "nwr/building", "nwr/tourism", "nwr/aeroway", "nwr/place", "nwr/natural", "nwr/landuse"):
             self.assertIn(tag, MODULE.FILTERS)
 
     def test_expected_md5_accepts_checksum_token(self):
