@@ -1,87 +1,41 @@
 # Architecture
 
-## Goals
+## Project goal
 
-- Reconstruct Uzbekistan from real geographic datasets.
-- Keep data acquisition, processing, and Minecraft integration separate.
-- Support more than one Minecraft edition without coupling the source data to one mod loader.
-- Make every generated output reproducible from documented inputs and configuration.
+Recreate Uzbekistan as a geographically grounded Minecraft Java world first, with Bedrock export planned later. The scope is 12 regions, the Republic of Karakalpakstan, and Tashkent city.
 
-## Pipeline
+## Data pipeline
 
-```text
-Official / open geographic sources
-            |
-            v
-     map-data/source
-            |
-            v
-  validation + normalization
-            |
-            v
- map-generator intermediate data
-            |
-       +----+----+
-       |         |
-       v         v
- Java world   Bedrock export
- generation   (future)
-       |
-       v
- in-game validation
-```
+1. **Administrative boundaries:** geoBoundaries ADM1 GeoJSON; validate 14 polygon features.
+2. **Elevation:** Copernicus DEM GLO-90; plan and verify source tiles, download, mosaic, and clip to Uzbekistan.
+3. **Terrain tiles:** reproject elevation into a local UTM zone per administrative region and encode tile-local 16-bit heightmaps.
+4. **Mapped features:** Geofabrik's Uzbekistan OpenStreetMap extract; export roads, buildings, shops, amenities, waterways, transport and points of interest.
+5. **Minecraft placement:** project OSM geometries into the same regional UTM coordinates and write tile-local object manifests.
+6. **World export:** convert heightmaps and object manifests into real Java Edition chunks, roads and structures. This stage is not complete yet.
 
 ## Repository boundaries
 
-### Geographic source data
+- `map-data/raw/`: downloaded source files; ignored by Git.
+- `map-data/processed/`: generated rasters, GeoJSON and placement manifests; ignored by Git.
+- `map-generator/`: reproducible download, validation, reprojection and conversion scripts.
+- `minecraft-mod/`: planned Java Edition integration.
+- `bedrock-addon/`: planned Bedrock export.
+- `docs/`: architecture, source licensing and operating notes.
 
-Store small, legally redistributable reference files in `map-data/`. Large rasters and extracts should remain outside Git or use an approved external storage/LFS strategy. Never mix raw source files with generated output.
+## Coordinate and scale policy
 
-### Map generator
+Keep source geometry in WGS84 (EPSG:4326). Reproject each administrative region to a suitable UTM CRS before measuring distances or converting coordinates to Minecraft blocks. The current terrain baseline is Copernicus GLO-90 at 30 metres per horizontal block. GLO-90 is approximately 90-metre source data; resampling it to 30-metre blocks does not create additional geographic detail.
 
-The generator will eventually handle:
+## Data and licensing
 
-1. Dataset validation and metadata.
-2. Reprojection into a documented metric coordinate system.
-3. Elevation sampling and vertical scaling.
-4. Raster-to-chunk conversion.
-5. Roads, rivers, coastlines, and settlement placement.
-6. Export manifests and source attribution.
+- OpenStreetMap-derived data is ODbL. Preserve `© OpenStreetMap contributors` attribution and review share-alike obligations before distributing derived databases.
+- Copernicus DEM attribution must remain with redistributed terrain.
+- geoBoundaries license metadata must be retained with each downloaded boundary release.
+- Do not scrape Google Maps or commit third-party copyrighted game assets.
 
-The first utility only inspects GeoJSON. Terrain generation is intentionally not implemented until projection, scale, elevation source, and target Minecraft version are chosen.
+## Reliability rules
 
-### Minecraft integration
-
-The Java mod will consume generated assets or data using a stable intermediate format. Keep the geographic pipeline independent from Fabric-specific code. The exact Minecraft/Fabric versions will be pinned in the mod module when the initial development target is verified.
-
-### Bedrock
-
-Bedrock support is a separate export target, not a promise that Java mod code will run on mobile. Shared terrain and structure data should be converted into Bedrock-compatible formats.
-
-## Geographic scope
-
-- Republic of Karakalpakstan
-- Andijan, Bukhara, Fergana, Jizzakh, Kashkadarya, Khorezm, Namangan, Navoiy, Samarkand, Surkhandarya, Syrdarya, and Tashkent regions
-- Tashkent city
-
-Administrative boundaries and naming must follow a cited source dataset and its publication date.
-
-## Scale and projection
-
-Do not assume one Minecraft block equals one real-world metre. A full-country 1:1 map would be extremely large. Before world generation, decide:
-
-- geographic projection / CRS,
-- horizontal scale (metres per block),
-- vertical exaggeration,
-- world origin and coordinate transform,
-- chunk and region tiling strategy.
-
-The chosen values must be stored in a versioned configuration file and documented.
-
-## Performance
-
-- Process data by tiles rather than loading the entire country into memory.
-- Generate only requested regions.
-- Cache intermediate elevation and vector tiles.
-- Keep source and generated data out of the mod runtime where possible.
-- Test on modest hardware before increasing view distance or structure density.
+- Every pipeline stage must validate that it produced non-empty, structurally valid output.
+- CI must fail if the boundary count is wrong, a raster has no valid pixels, no heightmap tiles are generated, or a placement manifest is empty unexpectedly.
+- Large downloads and generated outputs belong in expiring workflow artifacts, not Git commits.
+- OSM coverage may be incomplete; missing mapped features do not prove real-world absence.
