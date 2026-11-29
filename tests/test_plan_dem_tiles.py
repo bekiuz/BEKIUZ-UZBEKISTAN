@@ -41,6 +41,25 @@ class PlanDemTilesTests(unittest.TestCase):
         plan = MODULE.build_plan(data)
         self.assertEqual(plan["tile_count"], 4)
 
+    def test_polygon_selection_excludes_bbox_corner_tiles(self):
+        data = {
+            "type": "FeatureCollection",
+            "features": [{
+                "type": "Feature",
+                "geometry": {
+                    "type": "Polygon",
+                    "coordinates": [[
+                        [0.1, 0.1], [2.9, 0.1], [0.1, 2.9], [0.1, 0.1]
+                    ]]
+                }
+            }]
+        }
+        plan = MODULE.build_plan(data)
+        self.assertEqual(plan["tile_count"], 6)
+        self.assertNotIn("Copernicus_DSM_COG_30_N02_00_E002_00_DEM", {
+            tile["tile_id"] for tile in plan["tiles"]
+        })
+
     def test_supports_public_glo30_tile_naming(self):
         name = MODULE.tile_name(41, 69, "GLO-30")
         self.assertEqual(name, "Copernicus_DSM_COG_10_N41_00_E069_00_DEM")
