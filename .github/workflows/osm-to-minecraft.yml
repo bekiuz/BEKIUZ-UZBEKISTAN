@@ -64,7 +64,7 @@ jobs:
         shell: bash
         run: |
           echo "Downloaded files:"
-          find map-data -type f | head -80
+          find map-data -type f -print
           osm=$(find map-data -type f -name 'uzbekistan-features.geojson' -print -quit)
           boundary=$(find map-data -type f -name 'uzbekistan-adm1.geojson' -print -quit)
           tile_index=$(find map-data -type f -name 'tile-index.json' -print -quit)
