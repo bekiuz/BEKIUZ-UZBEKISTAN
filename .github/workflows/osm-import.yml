@@ -28,7 +28,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Test OSM importer
-        run: python -m unittest tests/test_download_osm_features.py -v
+        run: python -m unittest discover -s tests -p 'test_download_osm_features.py' -v
       - name: Download and extract all Uzbekistan features
         run: python map-generator/download_osm_features.py
       - name: Upload OSM data artifact
