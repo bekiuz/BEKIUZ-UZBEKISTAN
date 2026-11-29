@@ -44,6 +44,8 @@ jobs:
         run: python map-generator/download_admin_boundaries.py
       - name: Validate downloaded boundaries
         run: python map-generator/validate_admin_boundaries.py map-data/raw/uzbekistan-adm1.geojson
+      - name: Plan Copernicus DEM tiles
+        run: python map-generator/plan_dem_tiles.py
       - name: Upload validated map data
         uses: actions/upload-artifact@v4
         with:
@@ -51,5 +53,6 @@ jobs:
           path: |
             map-data/raw/uzbekistan-adm1.geojson
             map-data/raw/uzbekistan-adm1.metadata.json
+            map-data/processed/uzbekistan-dem-tile-plan.json
           if-no-files-found: error
           retention-days: 14
