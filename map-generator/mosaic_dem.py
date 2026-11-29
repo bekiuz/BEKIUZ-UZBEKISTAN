@@ -85,11 +85,16 @@ def mosaic_tiles(tile_paths: list[Path], boundary: dict, output_path: Path) -> d
             clipped, transform = mask(
                 source, shapes, crop=True, nodata=nodata, filled=True
             )
+            # This output is single-band; remove singleton band/axis dimensions
+            # so Rasterio receives a plain (height, width) array for write(..., 1).
+            clipped = np.squeeze(clipped)
+            if clipped.ndim != 2:
+                raise ValueError(f"Expected a 2D single-band mosaic, got shape {clipped.shape}.")
             profile = source.profile.copy()
             profile.update(
                 driver="GTiff",
-                height=clipped.shape[1],
-                width=clipped.shape[2],
+                height=clipped.shape[0],
+                width=clipped.shape[1],
                 transform=transform,
                 dtype="float32",
                 count=1,
@@ -105,7 +110,7 @@ def mosaic_tiles(tile_paths: list[Path], boundary: dict, output_path: Path) -> d
                 destination.write(clipped.astype(np.float32), 1)
                 factors = [
                     factor for factor in (2, 4, 8, 16)
-                    if min(clipped.shape[1:]) // factor >= 1
+                    if min(clipped.shape) // factor >= 1
                 ]
                 if factors:
                     destination.build_overviews(factors, Resampling.average)
