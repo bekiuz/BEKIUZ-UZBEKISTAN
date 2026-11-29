@@ -1,0 +1,31 @@
+{
+  "project": "BEKIUZ UZBEKISTAN",
+  "country": "UZB",
+  "coordinate_system": "EPSG:4326",
+  "coverage": {
+    "west": 55.9,
+    "south": 37.1,
+    "east": 73.2,
+    "north": 45.6,
+    "note": "Approximate working extent only. Final boundary must come from the selected ADM0 dataset."
+  },
+  "terrain": {
+    "initial_dem": "Copernicus DEM GLO-90",
+    "preferred_dem": "Copernicus DEM GLO-30",
+    "preferred_dem_access": "Use only where the official provider grants access.",
+    "horizontal_scale_m_per_block": 30,
+    "vertical_scale_m_per_block": 10,
+    "vertical_exaggeration": 3,
+    "tile_size_blocks": 512,
+    "coordinate_handling": "Keep source coordinates in WGS84; reproject each processing tile to a suitable local metric CRS before measuring distances."
+  },
+  "administrative_units": {
+    "expected_adm1_features": 14,
+    "composition": "12 regions, Republic of Karakalpakstan, and Tashkent city"
+  },
+  "outputs": {
+    "raw_data": "map-data/raw/",
+    "processed_data": "map-data/processed/",
+    "generated_worlds": "build/worlds/"
+  }
+}
