@@ -24,6 +24,10 @@ env:
   OSM_RUN_ID: ${{ inputs.osm_run_id || '46277852494' }}
   TERRAIN_RUN_ID: ${{ inputs.terrain_run_id || '46277821890' }}
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   actions: read
   contents: read
