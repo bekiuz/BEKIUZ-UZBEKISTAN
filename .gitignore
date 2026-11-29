@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Java / Gradle
+.gradle/
+build/
+**/build/
+out/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Generated map data
+map-data/generated/
+map-data/cache/
+*.tif
+*.tiff
+*.mbtiles
+*.pbf
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# OS
+.DS_Store
+Thumbs.db
