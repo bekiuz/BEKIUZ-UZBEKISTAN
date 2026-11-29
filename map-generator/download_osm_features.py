@@ -33,6 +33,10 @@ FILTERS = (
     "nwr/public_transport",
     "nwr/railway",
     "nwr/waterway",
+    "nwr/aeroway",
+    "nwr/place",
+    "nwr/natural",
+    "nwr/landuse",
 )
 
 
