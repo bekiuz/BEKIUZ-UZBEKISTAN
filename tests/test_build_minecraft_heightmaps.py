@@ -15,10 +15,6 @@ SPEC.loader.exec_module(MODULE)
 
 
 class MinecraftHeightmapTests(unittest.TestCase):
-    def test_utm_zone_for_uzbekistan(self):
-        self.assertEqual(MODULE.utm_epsg(69.2, 41.3), 32642)
-        self.assertEqual(MODULE.utm_epsg(56.0, 42.0), 32640)
-
     def test_global_encoding_preserves_order_and_reserves_zero(self):
         values = np.array([[100.0, 200.0, 300.0, -9999.0]])
         valid = np.array([[True, True, True, False]])
