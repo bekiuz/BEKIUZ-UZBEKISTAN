@@ -75,14 +75,17 @@ def tile_commands(tile: dict, pixels: np.ndarray, base_y: int = -64, top_y: int 
 
 
 def export(tile_index_path: Path, heightmap_dir: Path, output_dir: Path,
-           max_tiles: int = 1, commands_per_function: int = 10000) -> dict:
+           max_tiles: int = 1, commands_per_function: int = 10000, region_match: str | None = None) -> dict:
     index = json.loads(tile_index_path.read_text(encoding="utf-8"))
     tiles = index.get("tiles", [])
     if not tiles:
         raise ValueError("Terrain tile index is empty.")
     if max_tiles < 1 or commands_per_function < 100:
         raise ValueError("max_tiles must be positive and commands_per_function at least 100.")
-    selected = sorted(tiles, key=lambda item: float(item.get("valid_pixel_percent", 0)), reverse=True)[:max_tiles]
+    candidates = [tile for tile in tiles if region_match is None or re.search(region_match, str(tile.get("region", "")), re.IGNORECASE)]
+    if not candidates:
+        raise ValueError(f"No terrain tile matched region: {region_match}")
+    selected = sorted(candidates, key=lambda item: float(item.get("valid_pixel_percent", 0)), reverse=True)[:max_tiles]
     functions = output_dir / "data" / NAMESPACE / "functions"
     functions.mkdir(parents=True, exist_ok=True)
     (output_dir / "pack.mcmeta").write_text(
@@ -163,8 +166,9 @@ def main() -> int:
     parser.add_argument("--output-dir", type=Path, default=Path("build/worlds/uzbekistan-terrain-datapack"))
     parser.add_argument("--max-tiles", type=int, default=1)
     parser.add_argument("--commands-per-function", type=int, default=10000)
+    parser.add_argument("--region-match", help="Optional case-insensitive regex for administrative region name")
     args = parser.parse_args()
-    result = export(args.tile_index, args.heightmap_dir, args.output_dir, args.max_tiles, args.commands_per_function)
+    result = export(args.tile_index, args.heightmap_dir, args.output_dir, args.max_tiles, args.commands_per_function, args.region_match)
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0
 
