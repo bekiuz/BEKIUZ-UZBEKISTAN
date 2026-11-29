@@ -4,10 +4,7 @@ After the OSM country import and terrain workflow have both produced artifacts,
 run the **Map OSM objects to Minecraft tiles** workflow. Supply the successful
 run IDs for the OSM import and terrain runs.
 
-The converter uses the same centroid-selected UTM projection and tile bounds
-recorded by `build_minecraft_heightmaps.py`. It projects each OSM geometry,
-clips it to the administrative region and heightmap tile, then writes
-tile-local Minecraft x/z coordinates and preserves OSM tags and attribution.
+The converter reads the shared Uzbekistan Lambert Conformal Conic projection from `config/world.json`, matching the terrain tile grid. It projects each OSM geometry, clips it to the administrative region and heightmap tile, then writes tile-local Minecraft x/z coordinates and preserves OSM tags and attribution.
 
 Output: `map-data/processed/minecraft-objects/`. Each heightmap tile gets a
 matching `*-objects.json` file and `objects-index.json` summarizes coverage.
