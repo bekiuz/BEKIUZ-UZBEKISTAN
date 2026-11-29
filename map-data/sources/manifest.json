@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "datasets": [
+    {
+      "id": "uzb-adm1",
+      "purpose": "Uzbekistan first-level administrative boundaries",
+      "provider": "geoBoundaries (William & Mary geoLab)",
+      "level": "ADM1",
+      "expected_features": 14,
+      "format": "GeoJSON",
+      "source_page": "https://www.geoboundaries.org/",
+      "license": "Check the exact release metadata before redistribution; geoBoundaries releases identify the applicable license.",
+      "status": "not-downloaded"
+    },
+    {
+      "id": "copernicus-dem-glo90",
+      "purpose": "Initial elevation surface for terrain generation",
+      "provider": "Copernicus Data Space Ecosystem / ESA",
+      "resolution_m": 90,
+      "source_page": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
+      "license": "Free and open under the applicable Copernicus DEM terms; preserve the required attribution notice.",
+      "status": "not-downloaded",
+      "attribution": "© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved"
+    },
+    {
+      "id": "copernicus-dem-glo30",
+      "purpose": "Higher-resolution elevation surface where access is authorized",
+      "provider": "Copernicus Data Space Ecosystem / ESA",
+      "resolution_m": 30,
+      "source_page": "https://documentation.dataspace.copernicus.eu/Data/Others/CCM.html",
+      "license": "Subject to the current provider terms and access eligibility; do not assume unrestricted download access.",
+      "status": "access-check-required"
+    }
+  ],
+  "policy": [
+    "Keep original downloads unchanged in map-data/raw/ and record their version, date, and checksum.",
+    "Do not commit large source rasters or full raw extracts to Git; use documented release assets or external storage.",
+    "Preserve attribution and share-alike obligations where applicable.",
+    "Never describe generalized or resampled game terrain as survey-grade geographic data."
+  ]
+}
