@@ -13,11 +13,6 @@ on:
         required: true
         default: "46277821890"
         type: string
-  push:
-    paths:
-      - "map-generator/map_osm_to_minecraft.py"
-      - "tests/test_map_osm_to_minecraft.py"
-      - "requirements-map.txt"
   workflow_run:
     workflows: ["Rebuild Minecraft terrain tiles from verified DEM"]
     types: [completed]
