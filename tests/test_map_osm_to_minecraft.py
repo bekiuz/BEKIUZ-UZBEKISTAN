@@ -24,7 +24,6 @@ class OSMToMinecraftTests(unittest.TestCase):
         self.assertAlmostEqual(local.y, 3)
 
     def test_region_polygon_is_projected_with_its_transformer(self):
-        from shapely.geometry import Polygon
         boundaries = {"features": [{
             "properties": {"shapeName": "Test", "shapeISO": "UZ-T"},
             "geometry": {"type": "Polygon", "coordinates": [[[69, 41], [69.1, 41], [69.1, 41.1], [69, 41.1], [69, 41]]]}
