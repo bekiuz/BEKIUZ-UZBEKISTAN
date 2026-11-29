@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 from collections import defaultdict
@@ -95,7 +96,7 @@ def convert(osm_path: Path, boundary_path: Path, tile_index_path: Path, output_d
         tags = {str(k): v for k, v in props.items() if v is not None}
         osm_type = str(props.get("osm_type") or props.get("type") or "feature")
         osm_id = str(props.get("osm_id") or props.get("id") or feature.get("id") or "")
-        stable_id = f"{osm_type}/{osm_id}" if osm_id else f"feature/{len(tile_features)}"
+        stable_id = f"{osm_type}/{osm_id}" if osm_id else "feature/" + hashlib.sha256(json.dumps({"geometry": feature["geometry"], "tags": tags}, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
         kind = category(tags)
 
         for region in regions:
