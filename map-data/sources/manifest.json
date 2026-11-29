@@ -10,7 +10,7 @@
       "format": "GeoJSON",
       "source_page": "https://www.geoboundaries.org/",
       "license": "Check the exact release metadata before redistribution; geoBoundaries releases identify the applicable license.",
-      "status": "not-downloaded"
+      "status": "download-and-validation-workflow-implemented"
     },
     {
       "id": "openstreetmap-uzbekistan",
@@ -22,7 +22,7 @@
       "license": "Open Database License (ODbL)",
       "attribution": "© OpenStreetMap contributors",
       "attribution_url": "https://www.openstreetmap.org/copyright",
-      "status": "importer-and-workflow-added",
+      "status": "import-workflow-successful; placement-workflow-under-validation",
       "output": "map-data/processed/osm/uzbekistan-features.geojson",
       "note": "Community mapping may be incomplete; feature absence is not evidence of real-world absence."
     },
@@ -33,7 +33,7 @@
       "resolution_m": 90,
       "source_page": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
       "license": "Free and open under the applicable Copernicus DEM terms; preserve the required attribution notice.",
-      "status": "tile-planner-implemented",
+      "status": "national-mosaic-workflow-successful; heightmap-generation-under-validation",
       "attribution": "© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
       "access": {
         "distribution": "Public Amazon S3 bucket",
