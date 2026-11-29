@@ -1,0 +1,250 @@
+#!/usr/bin/env python3
+"""Add roads, buildings, airports, water and POI markers to a Java terrain datapack."""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+BASE_Y, TOP_Y = -64, 319
+NAMESPACE = "bekiuz"
+
+
+def slug(value: str) -> str:
+    return re.sub(r"[^a-z0-9_./-]+", "_", value.lower()).strip("_") or "tile"
+
+
+def world_origin(tile: dict) -> tuple[int, int]:
+    size = int(tile["width_blocks"])
+    grid = tile["tile_grid"]
+    return int(grid["x"]) * size, -(int(grid["y"]) + 1) * size
+
+
+def surface_y(encoded: int) -> int | None:
+    if encoded <= 0:
+        return None
+    return BASE_Y + int(round(((int(encoded) - 1) / 65534.0) * (TOP_Y - BASE_Y)))
+
+
+def _coords(value):
+    if isinstance(value, (list, tuple)) and len(value) >= 2 and isinstance(value[0], (int, float)) and isinstance(value[1], (int, float)):
+        yield (int(round(value[0])), int(round(value[1])))
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            yield from _coords(item)
+
+
+def draw_geometry(draw: ImageDraw.ImageDraw, geometry: dict, fill=1, outline=None, width=1):
+    kind = geometry.get("type")
+    coords = geometry.get("coordinates", [])
+    if kind == "Point":
+        points = list(_coords(coords))
+        if points:
+            x, z = points[0]
+            draw.ellipse((x-width//2, z-width//2, x+width//2, z+width//2), fill=fill)
+    elif kind == "MultiPoint":
+        for point in coords:
+            draw_geometry(draw, {"type": "Point", "coordinates": point}, fill, outline, width)
+    elif kind == "LineString":
+        points = list(_coords(coords))
+        if len(points) >= 2:
+            draw.line(points, fill=fill, width=max(1, width), joint="curve")
+    elif kind == "MultiLineString":
+        for line in coords:
+            draw_geometry(draw, {"type": "LineString", "coordinates": line}, fill, outline, width)
+    elif kind == "Polygon":
+        if coords:
+            outer = list(_coords(coords[0]))
+            if len(outer) >= 3:
+                draw.polygon(outer, fill=fill, outline=outline)
+                if width > 1 and outline is not None:
+                    draw.line(outer + [outer[0]], fill=outline, width=width, joint="curve")
+            for hole in coords[1:]:
+                ring = list(_coords(hole))
+                if len(ring) >= 3:
+                    draw.polygon(ring, fill=0, outline=0)
+    elif kind == "MultiPolygon":
+        for polygon in coords:
+            draw_geometry(draw, {"type": "Polygon", "coordinates": polygon}, fill, outline, width)
+
+
+def row_runs(mask: np.ndarray, heights: np.ndarray):
+    """Yield contiguous x-runs that share the same terrain elevation."""
+    for z in range(mask.shape[0]):
+        x = 0
+        while x < mask.shape[1]:
+            if not mask[z, x] or heights[z, x] is None:
+                x += 1
+                continue
+            y = int(heights[z, x])
+            end = x + 1
+            while end < mask.shape[1] and mask[z, end] and heights[z, end] == y:
+                end += 1
+            yield z, x, end - 1, y
+            x = end
+
+
+def _mask(width: int, height: int) -> Image.Image:
+    return Image.new("1", (width, height), 0)
+
+
+def export(objects_dir: Path, tile_index_path: Path, heightmap_dir: Path, output_dir: Path,
+           region_match: str = "Toshkent|Tashkent", max_tiles: int = 1,
+           commands_per_function: int = 8000) -> dict:
+    index = json.loads(tile_index_path.read_text(encoding="utf-8"))
+    object_index_path = objects_dir / "objects-index.json"
+    object_index = json.loads(object_index_path.read_text(encoding="utf-8"))
+    object_by_heightmap = {item["heightmap_tile"]: item for item in object_index.get("tiles", [])}
+    candidates = [
+        tile for tile in index.get("tiles", [])
+        if re.search(region_match, str(tile.get("region", "")), re.IGNORECASE)
+        and tile.get("file") in object_by_heightmap
+    ]
+    if not candidates:
+        available = sorted({str(t.get("region", "")) for t in index.get("tiles", [])})
+        raise ValueError(f"No terrain/object tile matched region '{region_match}'. Available regions: {available}")
+    candidates.sort(key=lambda t: object_by_heightmap[t["file"]].get("feature_count", 0), reverse=True)
+    selected = candidates[:max_tiles]
+    if max_tiles < 1 or commands_per_function < 100:
+        raise ValueError("max_tiles must be positive and commands_per_function at least 100.")
+
+    functions = output_dir / "data" / NAMESPACE / "functions"
+    functions.mkdir(parents=True, exist_ok=True)
+    calls = []
+    summaries = []
+    for tile in selected:
+        obj_entry = object_by_heightmap[tile["file"]]
+        manifest_path = objects_dir / obj_entry["file"]
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        image_path = heightmap_dir / tile["file"]
+        pixels = np.asarray(Image.open(image_path))
+        if pixels.ndim == 3:
+            pixels = pixels[:, :, 0]
+        height, width = pixels.shape
+        if width != int(tile["width_blocks"]) or height != int(tile["height_blocks"]):
+            raise ValueError(f"Heightmap size mismatch for {tile['file']}")
+        heights = np.empty((height, width), dtype=object)
+        for z in range(height):
+            for x in range(width):
+                heights[z, x] = surface_y(int(pixels[z, x]))
+        road, water, rail = _mask(width, height), _mask(width, height), _mask(width, height)
+        building_fill, building_wall = _mask(width, height), _mask(width, height)
+        poi_layers: dict[str, Image.Image] = {}
+        counts = {"roads": 0, "buildings": 0, "water": 0, "railways": 0, "poi": 0}
+
+        for feature in manifest.get("features", []):
+            style = feature.get("minecraft") or {}
+            render_as = style.get("render_as")
+            geom = {"type": feature.get("geometry_type"), "coordinates": feature.get("coordinates")}
+            if render_as == "road":
+                target = road if feature.get("category") != "aeroway" else road
+                draw_geometry(ImageDraw.Draw(target), geom, fill=1, width=max(1, int(style.get("width_blocks", 1))))
+                counts["roads"] += 1
+            elif render_as == "building_footprint":
+                draw_geometry(ImageDraw.Draw(building_fill), geom, fill=1)
+                draw_geometry(ImageDraw.Draw(building_wall), geom, fill=1, outline=1, width=2)
+                counts["buildings"] += 1
+            elif render_as == "water":
+                draw_geometry(ImageDraw.Draw(water), geom, fill=1, width=2)
+                counts["water"] += 1
+            elif render_as == "railway":
+                draw_geometry(ImageDraw.Draw(rail), geom, fill=1, width=1)
+                counts["railways"] += 1
+            elif render_as == "poi":
+                block = str(style.get("marker_block") or "minecraft:stone")
+                layer = poi_layers.setdefault(block, _mask(width, height))
+                if geom["type"] in ("Polygon", "MultiPolygon"):
+                    # Use the polygon's bounding-box centre as a deterministic landmark marker.
+                    points = list(_coords(geom["coordinates"]))
+                    if points:
+                        xs, zs = zip(*points)
+                        px, pz = (min(xs)+max(xs))//2, (min(zs)+max(zs))//2
+                        draw_geometry(ImageDraw.Draw(layer), {"type":"Point","coordinates":[px,pz]}, fill=1)
+                else:
+                    draw_geometry(ImageDraw.Draw(layer), geom, fill=1)
+                counts["poi"] += 1
+
+        origin_x, origin_z = world_origin(tile)
+        stem = slug(Path(tile["file"]).stem)
+        commands = []
+
+        def add_surface(mask: Image.Image, block: str):
+            array = np.asarray(mask, dtype=bool)
+            for z, x1, x2, y in row_runs(array, heights):
+                commands.append(f"fill {origin_x+x1} {y+1} {origin_z+z} {origin_x+x2} {y+1} {origin_z+z} {block}")
+
+        add_surface(road, "minecraft:gray_concrete")
+        add_surface(water, "minecraft:water")
+        add_surface(rail, "minecraft:rail")
+
+        wall_array = np.asarray(building_wall, dtype=bool)
+        for z, x1, x2, y in row_runs(wall_array, heights):
+            commands.append(f"fill {origin_x+x1} {y+1} {origin_z+z} {origin_x+x2} {y+5} {origin_z+z} minecraft:bricks")
+        roof_array = np.asarray(building_fill, dtype=bool)
+        for z, x1, x2, y in row_runs(roof_array, heights):
+            commands.append(f"fill {origin_x+x1} {y+6} {origin_z+z} {origin_x+x2} {y+6} {origin_z+z} minecraft:brick_slab")
+
+        for block, layer in poi_layers.items():
+            for z, x1, x2, y in row_runs(np.asarray(layer, dtype=bool), heights):
+                for x in range(x1, x2+1):
+                    commands.append(f"setblock {origin_x+x} {y+1} {origin_z+z} {block}")
+
+        if not commands:
+            raise ValueError(f"No renderable OSM objects in selected tile {tile['file']}")
+        part_calls = []
+        for part_index in range(0, len(commands), commands_per_function):
+            part_name = f"{stem}_{part_index // commands_per_function:04d}"
+            part_path = functions / "osm" / f"{part_name}.mcfunction"
+            part_path.parent.mkdir(parents=True, exist_ok=True)
+            part_path.write_text("\n".join(commands[part_index:part_index+commands_per_function]) + "\n", encoding="utf-8")
+            part_calls.append(f"function {NAMESPACE}:osm/{part_name}")
+        tile_func = functions / "osm" / f"{stem}.mcfunction"
+        tile_func.write_text("\n".join(part_calls) + "\n", encoding="utf-8")
+        calls.append(f"function {NAMESPACE}:osm/{stem}")
+        summaries.append({
+            "heightmap": tile["file"], "region": tile["region"],
+            "feature_count": len(manifest.get("features", [])), "rendered_counts": counts,
+            "commands": len(commands), "function_parts": len(part_calls),
+        })
+
+    build_path = functions / "build.mcfunction"
+    existing = build_path.read_text(encoding="utf-8").splitlines() if build_path.exists() else []
+    existing.extend(calls)
+    build_path.write_text("\n".join(existing) + "\n", encoding="utf-8")
+    report = {
+        "project": "BEKIUZ UZBEKISTAN",
+        "prototype": True,
+        "region_match": region_match,
+        "tiles": summaries,
+        "osm_attribution": object_index.get("attribution", "© OpenStreetMap contributors"),
+        "osm_license": object_index.get("license", "ODbL"),
+        "limits": ["This is a representative city-area prototype, not a complete city or country build.",
+                   "Buildings are simplified footprints with low-poly block walls and roofs.",
+                   "Only OSM-mapped objects are included; unmapped real-world objects will be absent."],
+    }
+    (output_dir / "OSM_BUILD_REPORT.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return report
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--objects-dir", type=Path, required=True)
+    parser.add_argument("--tile-index", type=Path, required=True)
+    parser.add_argument("--heightmap-dir", type=Path, required=True)
+    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--region-match", default="Toshkent|Tashkent")
+    parser.add_argument("--max-tiles", type=int, default=1)
+    parser.add_argument("--commands-per-function", type=int, default=8000)
+    args = parser.parse_args()
+    result = export(args.objects_dir, args.tile_index, args.heightmap_dir, args.output_dir,
+                    args.region_match, args.max_tiles, args.commands_per_function)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
