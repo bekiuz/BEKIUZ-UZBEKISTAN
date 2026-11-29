@@ -13,8 +13,12 @@ on:
       - "tests/**"
       - ".github/workflows/geo-validation.yml"
 
+permissions:
+  contents: read
+
 jobs:
   python-tests:
+    name: Python tests
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -25,3 +29,27 @@ jobs:
           python-version: "3.12"
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
+
+  prepare-map-data:
+    name: Download and validate Uzbekistan boundaries
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download ADM1 boundaries and source metadata
+        run: python map-generator/download_admin_boundaries.py
+      - name: Validate downloaded boundaries
+        run: python map-generator/validate_admin_boundaries.py map-data/raw/uzbekistan-adm1.geojson
+      - name: Upload validated map data
+        uses: actions/upload-artifact@v4
+        with:
+          name: uzbekistan-adm1-geojson
+          path: |
+            map-data/raw/uzbekistan-adm1.geojson
+            map-data/raw/uzbekistan-adm1.metadata.json
+          if-no-files-found: error
+          retention-days: 14
