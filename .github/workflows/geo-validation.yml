@@ -1,17 +1,7 @@
-name: Geographic data checks
+name: Geographic data preparation (manual)
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "map-generator/**"
-      - "tests/**"
-      - ".github/workflows/geo-validation.yml"
-  pull_request:
-    paths:
-      - "map-generator/**"
-      - "tests/**"
-      - ".github/workflows/geo-validation.yml"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
