@@ -1,0 +1,42 @@
+name: Import Uzbekistan OpenStreetMap data
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "map-generator/download_osm_features.py"
+      - "tests/test_download_osm_features.py"
+      - ".github/workflows/osm-import.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  import-osm:
+    name: Download and extract OSM features
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install Osmium Tool
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes osmium-tool
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test OSM importer
+        run: python -m unittest tests/test_download_osm_features.py -v
+      - name: Download and extract all Uzbekistan features
+        run: python map-generator/download_osm_features.py
+      - name: Upload OSM data artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: uzbekistan-osm-features
+          path: |
+            map-data/processed/osm/uzbekistan-features.geojson
+            map-data/processed/osm/uzbekistan-features.metadata.json
+          if-no-files-found: error
+          retention-days: 14
