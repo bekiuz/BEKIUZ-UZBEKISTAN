@@ -6,9 +6,12 @@ The converter reads the shared Uzbekistan Lambert Conformal Conic projection fro
 
 Output: `map-data/processed/minecraft-objects/`. Each heightmap tile gets a
 matching `*-objects.json` file and `objects-index.json` summarizes coverage.
-These are placement manifests, not yet Minecraft block/chunk files. A later
-world-exporter stage must interpret tags into approved block palettes and
-write Java Edition chunks.
+Each feature now includes deterministic vanilla block-style hints: road
+surface and width, building wall/roof palette, water and railway surfaces,
+and marker blocks for shops, schools, amenities, tourism and historic places.
+These are still placement manifests, not yet Minecraft block/chunk files. The
+next exporter stage must turn these hints and the terrain heightmaps into
+Java Edition chunks.
 
 Install dependencies and run locally:
 
