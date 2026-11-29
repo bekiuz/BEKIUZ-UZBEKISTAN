@@ -37,7 +37,9 @@ Potential sources include OpenStreetMap for mapped features and Copernicus DEM f
 
 ## Getting started
 
-The geographic pipeline validates all 14 administrative boundaries, downloads 82 verified Copernicus GLO-90 tiles, mosaics them into a national DEM, and generates projected 16-bit Minecraft terrain heightmap tiles. GitHub Actions publishes the national DEM and generated terrain assets as a temporary artifact. See [map-generator/FULL_COUNTRY_DEM.md](map-generator/FULL_COUNTRY_DEM.md) and [map-generator/MINECRAFT_HEIGHTMAPS.md](map-generator/MINECRAFT_HEIGHTMAPS.md).\n\nThe repository now includes repeatable workflows for administrative boundaries, Copernicus DEM terrain inputs, and OpenStreetMap features. These workflows publish temporary artifacts; large datasets are intentionally not committed. The OSM-to-Minecraft converter produces tile-local placement manifests. A playable Minecraft world is not available yet: Java Edition chunk generation and in-game validation remain future stages.
+The geographic pipeline validates all 14 administrative boundaries, plans and downloads verified Copernicus GLO-90 tiles, and mosaics them into a national DEM. A separate workflow converts the mosaic into a shared-grid Minecraft terrain tile set. Large datasets are published as temporary GitHub Actions artifacts. See [map-generator/FULL_COUNTRY_DEM.md](map-generator/FULL_COUNTRY_DEM.md) and [map-generator/MINECRAFT_HEIGHTMAPS.md](map-generator/MINECRAFT_HEIGHTMAPS.md).
+
+The repository now includes repeatable workflows for administrative boundaries, Copernicus DEM terrain inputs, and OpenStreetMap features. These workflows publish temporary artifacts; large datasets are intentionally not committed. The OSM-to-Minecraft converter produces tile-local placement manifests. A playable Minecraft world is not available yet: Java Edition chunk generation and in-game validation remain future stages.
 
 ## Development roadmap
 
@@ -47,8 +49,10 @@ The geographic pipeline validates all 14 administrative boundaries, downloads 82
 - [x] Select a documented map projection and world scale
 - [x] Acquire and validate Uzbekistan boundary data
 - [x] Build a reproducible Copernicus DEM tile plan from national boundaries
-- [x] Verify Copernicus DEM tile availability and download one Tashkent-area sample tile\n- [x] Generate the first 16-bit heightmap from the Tashkent-area DEM sample\n- [x] Download and mosaic all required GLO-90 elevation tiles into a national DEM
-- [x] Generate projected 16-bit terrain heightmap tiles for Minecraft
+- [x] Verify Copernicus DEM tile availability and download one Tashkent-area sample tile
+- [x] Generate the first 16-bit heightmap from the Tashkent-area DEM sample
+- [x] Download and mosaic all required GLO-90 elevation tiles into a national DEM
+- [ ] Generate and validate projected 16-bit terrain heightmap tiles for Minecraft
 - [ ] Convert terrain heightmaps into Java Edition chunks and a playable test world
 - [ ] Create the first playable test region
 - [ ] Convert mapped OSM roads, buildings, shops, waterways and amenities into validated tile-local placement manifests
