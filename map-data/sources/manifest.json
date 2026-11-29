@@ -22,9 +22,9 @@
       "license": "Open Database License (ODbL)",
       "attribution": "© OpenStreetMap contributors",
       "attribution_url": "https://www.openstreetmap.org/copyright",
-      "status": "import-workflow-successful; placement-workflow-under-validation",
+      "status": "expanded-import-workflow-successful (aeroway, place, natural, landuse included); tile-placement-workflow-running",
       "output": "map-data/processed/osm/uzbekistan-features.geojson",
-      "note": "Community mapping may be incomplete; feature absence is not evidence of real-world absence."
+      "note": "Community mapping may be incomplete; feature absence is not evidence of real-world absence. Mountain passes are identified from the mountain_pass tag; airports from aeroway; settlements from place."
     },
     {
       "id": "copernicus-dem-glo90",
