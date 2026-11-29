@@ -55,7 +55,7 @@ class JavaOSMDatapackTests(unittest.TestCase):
             functions = pack / "data" / "bekiuz" / "functions"
             functions.mkdir(parents=True)
             (functions / "build.mcfunction").write_text("function bekiuz:tiles/terrain\n", encoding="utf-8")
-            report = MODULE.export(objects, index_path, heights, pack, max_tiles=1)
+            report = MODULE.export(objects, index_path, heights, pack, max_tiles=1, tile_file="toshkent-heightmap.png")
             build = (functions / "build.mcfunction").read_text(encoding="utf-8")
             self.assertIn("function bekiuz:tiles/terrain", build)
             self.assertIn("function bekiuz:osm/", build)
