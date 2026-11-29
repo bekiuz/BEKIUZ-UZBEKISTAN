@@ -26,6 +26,49 @@ def category(tags: dict) -> str:
     return "other"
 
 
+def minecraft_style(tags: dict, kind: str) -> dict:
+    """Suggest deterministic vanilla block styles for the later Java world exporter."""
+    value = str(tags.get(kind) or "")
+    if kind == "highway":
+        road = {
+            "motorway": ("minecraft:gray_concrete", 6),
+            "trunk": ("minecraft:gray_concrete", 5),
+            "primary": ("minecraft:gray_concrete", 4),
+            "secondary": ("minecraft:gray_concrete", 3),
+            "tertiary": ("minecraft:gray_concrete", 3),
+            "residential": ("minecraft:gray_concrete", 2),
+            "service": ("minecraft:gravel", 2),
+            "track": ("minecraft:gravel", 2),
+            "footway": ("minecraft:stone_bricks", 1),
+            "path": ("minecraft:dirt_path", 1),
+            "pedestrian": ("minecraft:stone_bricks", 2),
+        }
+        block, width = road.get(value, ("minecraft:gravel", 2))
+        return {"surface_block": block, "width_blocks": width, "render_as": "road"}
+    if kind == "building":
+        return {"surface_block": "minecraft:stone_bricks", "wall_block": "minecraft:bricks",
+                "roof_block": "minecraft:brick_slab", "height_blocks": 6,
+                "render_as": "building_footprint"}
+    if kind == "waterway":
+        return {"surface_block": "minecraft:water", "render_as": "water"}
+    if kind == "railway":
+        return {"surface_block": "minecraft:rail", "render_as": "railway"}
+    if kind == "shop":
+        return {"marker_block": "minecraft:barrel", "render_as": "poi"}
+    if kind == "amenity":
+        marker = "minecraft:bookshelf" if value in ("school", "college", "university", "library") else "minecraft:lodestone"
+        return {"marker_block": marker, "render_as": "poi"}
+    if kind == "tourism":
+        return {"marker_block": "minecraft:bell", "render_as": "poi"}
+    if kind == "historic":
+        return {"marker_block": "minecraft:chiseled_stone_bricks", "render_as": "poi"}
+    if kind == "leisure":
+        return {"surface_block": "minecraft:grass_block", "render_as": "area"}
+    if kind == "public_transport":
+        return {"marker_block": "minecraft:oak_sign", "render_as": "poi"}
+    return {"marker_block": "minecraft:stone", "render_as": "poi"}
+
+
 def safe_name(value: str) -> str:
     return re.sub(r"[^a-z0-9-]+", "-", value.lower()).strip("-") or "tile"
 
@@ -136,6 +179,7 @@ def convert(osm_path: Path, boundary_path: Path, tile_index_path: Path, output_d
                     "category": kind,
                     "name": str(tags.get("name") or ""),
                     "tags": tags,
+                    "minecraft": minecraft_style(tags, kind),
                     "geometry_type": local.geom_type,
                     "coordinates": mapping(local).get("coordinates"),
                     "heightmap_tile": tile["file"],
