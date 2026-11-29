@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+"""Project OSM objects into tile-local Minecraft coordinates matching terrain heightmaps."""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+from collections import defaultdict
+from datetime import datetime, timezone
+from math import floor
+from pathlib import Path
+
+from pyproj import Transformer
+from shapely.geometry import box, shape, mapping
+from shapely.ops import transform as transform_geometry
+
+CATEGORY_KEYS = ("shop", "amenity", "building", "highway", "tourism", "leisure", "historic", "public_transport", "railway", "waterway")
+
+
+def category(tags: dict) -> str:
+    for key in CATEGORY_KEYS:
+        if tags.get(key) not in (None, "", "no"):
+            return key
+    return "other"
+
+
+def safe_name(value: str) -> str:
+    return re.sub(r"[^a-z0-9-]+", "-", value.lower()).strip("-") or "tile"
+
+
+def coordinates(value):
+    if isinstance(value, list) and len(value) >= 2 and isinstance(value[0], (int, float)) and isinstance(value[1], (int, float)):
+        yield float(value[0]), float(value[1])
+    elif isinstance(value, list):
+        for child in value:
+            yield from coordinates(child)
+
+
+def load_regions(boundaries: dict) -> list[dict]:
+    regions = []
+    for index, feature in enumerate(boundaries.get("features", []), 1):
+        geometry = feature.get("geometry")
+        if not geometry:
+            continue
+        props = feature.get("properties") or {}
+        coords = list(coordinates(geometry.get("coordinates", [])))
+        if not coords:
+            continue
+        lon = (min(p[0] for p in coords) + max(p[0] for p in coords)) / 2
+        lat = (min(p[1] for p in coords) + max(p[1] for p in coords)) / 2
+        zone = max(1, min(60, int(floor((lon + 180) / 6)) + 1))
+        epsg = (32600 if lat >= 0 else 32700) + zone
+        transformer = Transformer.from_crs("EPSG:4326", f"EPSG:{epsg}", always_xy=True)
+        # Both the OSM feature and region mask must be in the same projected CRS.
+        projected_region = transform_geometry(transformer.transform, shape(geometry))
+        regions.append({
+            "name": str(props.get("shapeName") or f"region-{index}"),
+            "code": str(props.get("shapeISO") or f"UZ-{index:02d}"),
+            "geometry": projected_region,
+            "transformer": transformer,
+        })
+    return regions
+
+
+def block_geometry(geom, left: float, top: float, scale: float):
+    def convert(x, y, z=None):
+        bx, bz = (x - left) / scale, (top - y) / scale
+        return (bx, bz) if z is None else (bx, bz, z)
+    return transform_geometry(convert, geom)
+
+
+def convert(osm_path: Path, boundary_path: Path, tile_index_path: Path, output_dir: Path) -> dict:
+    osm = json.loads(osm_path.read_text(encoding="utf-8"))
+    boundaries = json.loads(boundary_path.read_text(encoding="utf-8"))
+    index = json.loads(tile_index_path.read_text(encoding="utf-8"))
+    if osm.get("type") != "FeatureCollection":
+        raise ValueError("OSM input must be a GeoJSON FeatureCollection.")
+    regions, tiles = load_regions(boundaries), index.get("tiles", [])
+    if not regions or not tiles:
+        raise ValueError("Administrative regions and heightmap tiles are required.")
+
+    by_region = defaultdict(list)
+    for tile in tiles:
+        by_region[tile["region_code"]].append(tile)
+    tile_features = defaultdict(list)
+    for feature in osm.get("features", []):
+        if not feature.get("geometry"):
+            continue
+        try:
+            geom_wgs = shape(feature["geometry"])
+        except Exception:
+            continue
+        if geom_wgs.is_empty:
+            continue
+        props = feature.get("properties") or {}
+        tags = {str(k): v for k, v in props.items() if v is not None}
+        osm_type = str(props.get("osm_type") or props.get("type") or "feature")
+        osm_id = str(props.get("osm_id") or props.get("id") or feature.get("id") or "")
+        stable_id = f"{osm_type}/{osm_id}" if osm_id else f"feature/{len(tile_features)}"
+        kind = category(tags)
+
+        for region in regions:
+            region_tiles = by_region.get(region["code"], [])
+            if not region_tiles:
+                continue
+            try:
+                projected = transform_geometry(region["transformer"].transform, geom_wgs)
+                if not projected.intersects(region["geometry"]):
+                    continue
+            except Exception:
+                continue
+            for tile in region_tiles:
+                bounds = tile["bounds_m"]
+                tile_bounds = box(bounds["west"], bounds["south"], bounds["east"], bounds["north"])
+                clipped = projected.intersection(tile_bounds).intersection(region["geometry"])
+                if clipped.is_empty:
+                    continue
+                local = block_geometry(clipped, bounds["west"], bounds["north"], float(tile["meters_per_block"]))
+                tile_features[tile["file"]].append({
+                    "id": stable_id,
+                    "category": kind,
+                    "name": str(tags.get("name") or ""),
+                    "tags": tags,
+                    "geometry_type": local.geom_type,
+                    "coordinates": mapping(local).get("coordinates"),
+                    "heightmap_tile": tile["file"],
+                    "region_code": region["code"],
+                })
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    tile_files = []
+    for tile in tiles:
+        stem = tile["file"].removesuffix("-heightmap.png")
+        target = output_dir / f"{safe_name(stem)}-objects.json"
+        records = tile_features.get(tile["file"], [])
+        payload = {
+            "schema_version": 1,
+            "project": "BEKIUZ UZBEKISTAN",
+            "tile": tile["file"],
+            "region": tile["region"],
+            "region_code": tile["region_code"],
+            "coordinate_units": "tile-local Minecraft blocks (x/z)",
+            "meters_per_block": tile["meters_per_block"],
+            "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+            "source": "OpenStreetMap contributors via Geofabrik",
+            "license": "ODbL",
+            "attribution": "© OpenStreetMap contributors",
+            "features": records,
+        }
+        target.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+        tile_files.append({"file": target.name, "heightmap_tile": tile["file"], "feature_count": len(records)})
+    summary = {
+        "schema_version": 1,
+        "source": "OpenStreetMap contributors via Geofabrik",
+        "license": "ODbL",
+        "attribution": "© OpenStreetMap contributors",
+        "tile_count": len(tile_files),
+        "feature_count": sum(item["feature_count"] for item in tile_files),
+        "tiles": tile_files,
+    }
+    (output_dir / "objects-index.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return summary
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--osm", type=Path, default=Path("map-data/processed/osm/uzbekistan-features.geojson"))
+    parser.add_argument("--boundary", type=Path, default=Path("map-data/raw/uzbekistan-adm1.geojson"))
+    parser.add_argument("--tile-index", type=Path, default=Path("map-data/processed/minecraft-heightmaps/tile-index.json"))
+    parser.add_argument("--output-dir", type=Path, default=Path("map-data/processed/minecraft-objects"))
+    args = parser.parse_args()
+    try:
+        result = convert(args.osm, args.boundary, args.tile_index, args.output_dir)
+        print(f"Mapped {result['feature_count']} OSM features into {result['tile_count']} heightmap tiles.")
+        return 0
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        print(f"ERROR: {exc}")
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
