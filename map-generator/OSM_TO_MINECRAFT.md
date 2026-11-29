@@ -1,8 +1,6 @@
 # Mapping OpenStreetMap objects to Minecraft tiles
 
-After the OSM country import and terrain workflow have both produced artifacts,
-run the **Map OSM objects to Minecraft tiles** workflow. Supply the successful
-run IDs for the OSM import and terrain runs.
+After the terrain workflow successfully publishes `uzbekistan-terrain-heightmaps`, GitHub Actions automatically starts the **Map OSM objects to Minecraft tiles** workflow. The OSM input is downloaded from the latest verified country-import artifact. Manual dispatch is also available for selecting specific successful run IDs.
 
 The converter reads the shared Uzbekistan Lambert Conformal Conic projection from `config/world.json`, matching the terrain tile grid. It projects each OSM geometry, clips it to the administrative region and heightmap tile, then writes tile-local Minecraft x/z coordinates and preserves OSM tags and attribution.
 
