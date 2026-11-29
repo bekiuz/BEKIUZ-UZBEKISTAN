@@ -39,7 +39,7 @@ Potential sources include OpenStreetMap for mapped features and Copernicus DEM f
 
 The geographic pipeline validates all 14 administrative boundaries, plans and downloads verified Copernicus GLO-90 tiles, and mosaics them into a national DEM. A separate workflow converts the mosaic into a shared-grid Minecraft terrain tile set. Large datasets are published as temporary GitHub Actions artifacts. See [map-generator/FULL_COUNTRY_DEM.md](map-generator/FULL_COUNTRY_DEM.md) and [map-generator/MINECRAFT_HEIGHTMAPS.md](map-generator/MINECRAFT_HEIGHTMAPS.md).
 
-The repository now includes repeatable workflows for administrative boundaries, Copernicus DEM terrain inputs, and OpenStreetMap features. These workflows publish temporary artifacts; large datasets are intentionally not committed. The OSM-to-Minecraft converter produces tile-local placement manifests. A playable Minecraft world is not available yet: Java Edition chunk generation and in-game validation remain future stages.
+The repository now includes repeatable workflows for administrative boundaries, Copernicus DEM terrain inputs, OpenStreetMap features, projected terrain heightmaps, and tile-local OSM placement. Large datasets are published as temporary GitHub Actions artifacts rather than committed. A first Minecraft Java Edition terrain datapack prototype has been generated and validated for one representative tile. Download it from [the prototype workflow run](https://github.com/bekiuz/BEKIUZ-UZBEKISTAN/actions/runs/46282561434). To test it, unzip the artifact, copy the datapack folder into a Java world save's `datapacks/` directory, run `/reload`, then `/function bekiuz:build`. Use a backed-up test world. This is not yet the complete Uzbekistan world; full-country terrain export, OSM object placement, and in-game validation remain.
 
 ## Development roadmap
 
@@ -52,7 +52,8 @@ The repository now includes repeatable workflows for administrative boundaries, 
 - [x] Verify Copernicus DEM tile availability and download one Tashkent-area sample tile
 - [x] Generate the first 16-bit heightmap from the Tashkent-area DEM sample
 - [x] Download and mosaic all required GLO-90 elevation tiles into a national DEM
-- [ ] Generate and validate projected 16-bit terrain heightmap tiles for Minecraft
+- [x] Generate and validate projected 16-bit terrain heightmap tiles for Minecraft
+- [x] Export and validate a one-tile Minecraft Java Edition terrain datapack prototype
 - [ ] Convert terrain heightmaps into Java Edition chunks and a playable test world
 - [ ] Create the first playable test region
 - [ ] Convert mapped OSM roads, buildings, shops, waterways and amenities into validated tile-local placement manifests
