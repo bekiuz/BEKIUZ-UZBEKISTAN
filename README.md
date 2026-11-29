@@ -53,7 +53,7 @@ It validates basic GeoJSON structure and reports the feature count and coordinat
 - [ ] Select a documented map projection and world scale
 - [ ] Acquire and validate Uzbekistan boundary data
 - [x] Build a reproducible Copernicus DEM tile plan from national boundaries
-- [ ] Download and mosaic elevation tiles; build a terrain prototype
+- [x] Verify Copernicus DEM tile availability and download one Tashkent-area sample tile\n- [ ] Download and mosaic all required elevation tiles; build a terrain prototype
 - [ ] Create the first playable test region
 - [ ] Add cities, roads, rivers, and landmark structures
 - [ ] Add wildlife, NPCs, items, and AI gameplay systems
