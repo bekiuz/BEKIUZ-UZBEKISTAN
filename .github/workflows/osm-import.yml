@@ -8,6 +8,10 @@ on:
       - "tests/test_download_osm_features.py"
       - ".github/workflows/osm-import.yml"
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
