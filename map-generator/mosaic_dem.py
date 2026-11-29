@@ -69,6 +69,8 @@ def mosaic_tiles(tile_paths: list[Path], boundary: dict, output_path: Path) -> d
                     "compress": "deflate",
                     "predictor": 3,
                     "tiled": True,
+                    "blockxsize": 256,
+                    "blockysize": 256,
                     "BIGTIFF": "IF_SAFER",
                     "nodata": nodata,
                 },
@@ -95,6 +97,8 @@ def mosaic_tiles(tile_paths: list[Path], boundary: dict, output_path: Path) -> d
                 compress="deflate",
                 predictor=3,
                 tiled=True,
+                blockxsize=256,
+                blockysize=256,
                 BIGTIFF="IF_SAFER",
             )
             with rasterio.open(output_path, "w", **profile) as destination:
