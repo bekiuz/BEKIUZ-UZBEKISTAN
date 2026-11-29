@@ -63,8 +63,10 @@ jobs:
         run: python map-generator/mosaic_dem.py
       - name: Download one verified DEM sample near Tashkent
         run: python map-generator/download_dem_sample.py
-      - name: Build 16-bit terrain heightmap
+      - name: Build 16-bit terrain heightmap sample
         run: python map-generator/build_heightmap.py --size 256
+      - name: Generate projected Minecraft terrain heightmap tiles
+        run: python map-generator/build_minecraft_heightmaps.py --tile-size-blocks 512 --meters-per-block 30
       - name: Upload validated map data
         uses: actions/upload-artifact@v4
         with:
@@ -80,5 +82,6 @@ jobs:
             map-data/processed/uzbekistan-dem-mosaic.metadata.json
             map-data/processed/dem-samples/*.png
             map-data/processed/dem-samples/*.metadata.json
+            map-data/processed/minecraft-heightmaps/**
           if-no-files-found: error
           retention-days: 14
