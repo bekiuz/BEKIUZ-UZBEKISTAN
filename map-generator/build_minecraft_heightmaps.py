@@ -158,7 +158,7 @@ def build_tiles(
                         f"{_slug(region_code)}-{tile_x:+06d}-{tile_y:+06d}-heightmap.png"
                     )
                     image_path = output_dir / filename
-                    Image.fromarray(encoded, mode="I;16").save(image_path, optimize=True)
+                    Image.fromarray(encoded).save(image_path, optimize=True)
                     tile_records.append({
                         "file": filename,
                         "region": region_name,
