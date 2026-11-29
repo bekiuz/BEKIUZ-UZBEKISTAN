@@ -1,0 +1,122 @@
+name: Build Toshkent Java city datapack
+
+on:
+  workflow_dispatch:
+    inputs:
+      objects_run_id:
+        description: "Successful OSM-to-Minecraft workflow run ID"
+        required: true
+        default: "46283653846"
+        type: string
+      terrain_run_id:
+        description: "Successful terrain heightmap workflow run ID"
+        required: true
+        default: "46280344129"
+        type: string
+      region_match:
+        description: "Region name regex (Toshkent/Tashkent)"
+        required: true
+        default: "Toshkent|Tashkent"
+        type: string
+  workflow_run:
+    workflows: ["Map OSM objects to Minecraft tiles"]
+    types: [completed]
+
+env:
+  OBJECTS_RUN_ID: ${{ github.event.workflow_run.id || inputs.objects_run_id || '46283653846' }}
+  TERRAIN_RUN_ID: ${{ inputs.terrain_run_id || '46280344129' }}
+  REGION_MATCH: ${{ inputs.region_match || 'Toshkent|Tashkent' }}
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: bekiuz-city-datapack-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  export-city:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install image dependencies
+        run: python -m pip install "numpy>=2,<3" "Pillow>=11,<13"
+      - name: Test terrain and OSM exporters
+        run: |
+          python -m unittest discover -s tests -p 'test_export_java_terrain_datapack.py' -v
+          python -m unittest discover -s tests -p 'test_export_java_osm_datapack.py' -v
+      - name: Download OSM tile manifests
+        uses: actions/download-artifact@v4
+        with:
+          name: uzbekistan-minecraft-objects
+          path: osm-objects
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ env.OBJECTS_RUN_ID }}
+      - name: Download national terrain heightmaps
+        uses: actions/download-artifact@v4
+        with:
+          name: uzbekistan-terrain-heightmaps
+          path: terrain-source
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ env.TERRAIN_RUN_ID }}
+      - name: Locate inputs
+        id: inputs
+        shell: bash
+        run: |
+          tile_index=$(find terrain-source -type f -name tile-index.json -print -quit)
+          object_index=$(find osm-objects -type f -name objects-index.json -print -quit)
+          test -n "$tile_index" || { echo "Terrain tile-index.json missing"; exit 1; }
+          test -n "$object_index" || { echo "OSM objects-index.json missing"; exit 1; }
+          echo "tile_index=$tile_index" >> "$GITHUB_OUTPUT"
+          echo "heightmaps=$(dirname "$tile_index")" >> "$GITHUB_OUTPUT"
+          echo "objects_dir=$(dirname "$object_index")" >> "$GITHUB_OUTPUT"
+      - name: Export one Toshkent terrain tile
+        run: |
+          python map-generator/export_java_terrain_datapack.py \
+            --tile-index "${{ steps.inputs.outputs.tile_index }}" \
+            --heightmap-dir "${{ steps.inputs.outputs.heightmaps }}" \
+            --output-dir build/worlds/bekiuz-uzbekistan-toshkent \
+            --max-tiles 1 \
+            --region-match "${{ env.REGION_MATCH }}"
+      - name: Read selected terrain tile
+        id: selected
+        run: |
+          python - <<'PY'
+          import json, os
+          report = json.load(open("build/worlds/bekiuz-uzbekistan-toshkent/README.json", encoding="utf-8"))
+          tile = report["generated_tiles"][0]["heightmap"]
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"tile_file={tile}\n")
+          print(f"Selected tile: {tile}")
+          PY
+      - name: Place roads buildings airports and landmarks
+        run: |
+          python map-generator/export_java_osm_datapack.py \
+            --objects-dir "${{ steps.inputs.outputs.objects_dir }}" \
+            --tile-index "${{ steps.inputs.outputs.tile_index }}" \
+            --heightmap-dir "${{ steps.inputs.outputs.heightmaps }}" \
+            --output-dir build/worlds/bekiuz-uzbekistan-toshkent \
+            --region-match "${{ env.REGION_MATCH }}" \
+            --tile-file "${{ steps.selected.outputs.tile_file }}" \
+            --max-tiles 1
+      - name: Validate combined Java datapack
+        run: |
+          test -s build/worlds/bekiuz-uzbekistan-toshkent/pack.mcmeta
+          test -s build/worlds/bekiuz-uzbekistan-toshkent/data/bekiuz/functions/build.mcfunction
+          test -s build/worlds/bekiuz-uzbekistan-toshkent/OSM_BUILD_REPORT.json
+          grep -q 'function bekiuz:osm/' build/worlds/bekiuz-uzbekistan-toshkent/data/bekiuz/functions/build.mcfunction
+      - name: Upload Toshkent city datapack
+        uses: actions/upload-artifact@v4
+        with:
+          name: bekiuz-uzbekistan-toshkent-java-prototype
+          path: build/worlds/bekiuz-uzbekistan-toshkent/
+          if-no-files-found: error
+          retention-days: 14
