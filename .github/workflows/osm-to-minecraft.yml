@@ -13,22 +13,19 @@ on:
         required: true
         default: "46280344129"
         type: string
-  push:
-    paths:
-      - "map-generator/map_osm_to_minecraft.py"
-      - "tests/test_map_osm_to_minecraft.py"
-      - ".github/workflows/osm-to-minecraft.yml"
   workflow_run:
-    workflows: ["Rebuild Minecraft terrain tiles from verified DEM"]
+    workflows:
+      - "Rebuild Minecraft terrain tiles from verified DEM"
+      - "Import Uzbekistan OpenStreetMap data"
     types: [completed]
 
 env:
-  OSM_RUN_ID: ${{ inputs.osm_run_id || '46279933863' }}
-  TERRAIN_RUN_ID: ${{ github.event.workflow_run.id || inputs.terrain_run_id || '46280344129' }}
+  OSM_RUN_ID: ${{ github.event.workflow_run.name == 'Import Uzbekistan OpenStreetMap data' && github.event.workflow_run.id || inputs.osm_run_id || '46279933863' }}
+  TERRAIN_RUN_ID: ${{ github.event.workflow_run.name == 'Rebuild Minecraft terrain tiles from verified DEM' && github.event.workflow_run.id || inputs.terrain_run_id || '46280344129' }}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   actions: read
@@ -38,7 +35,7 @@ jobs:
   map-objects:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
