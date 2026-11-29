@@ -24,7 +24,7 @@ Recreate Uzbekistan as a geographically grounded Minecraft Java world first, wit
 
 ## Coordinate and scale policy
 
-Keep source geometry in WGS84 (EPSG:4326). Reproject each administrative region to a suitable UTM CRS before measuring distances or converting coordinates to Minecraft blocks. The current terrain baseline is Copernicus GLO-90 at 30 metres per horizontal block. GLO-90 is approximately 90-metre source data; resampling it to 30-metre blocks does not create additional geographic detail.
+Keep source geometry in WGS84 (EPSG:4326). Reproject all regions and OSM features into the single Uzbekistan Lambert Conformal Conic CRS stored in `config/world.json` before measuring distances or converting coordinates to Minecraft blocks. The current terrain baseline is Copernicus GLO-90 at 30 metres per horizontal block. GLO-90 is approximately 90-metre source data; resampling it to 30-metre blocks does not create additional geographic detail.
 
 ## Data and licensing
 
