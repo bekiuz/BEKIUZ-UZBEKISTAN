@@ -15,7 +15,11 @@ out/
 .vscode/
 *.iml
 
-# Generated map data
+# Downloaded and generated geographic data (re-created by documented workflows)
+map-data/raw/
+map-data/processed/
+map-data/generated/
+map-data/cache/
 map-data/generated/
 map-data/cache/
 *.tif
