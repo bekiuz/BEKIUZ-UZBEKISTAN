@@ -57,8 +57,27 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
           run-id: ${{ env.TERRAIN_RUN_ID }}
+      - name: Locate downloaded map inputs
+        id: inputs
+        shell: bash
+        run: |
+          echo "Downloaded files:"
+          find map-data -type f | head -80
+          osm=$(find map-data -type f -name 'uzbekistan-features.geojson' -print -quit)
+          boundary=$(find map-data -type f -name 'uzbekistan-adm1.geojson' -print -quit)
+          tile_index=$(find map-data -type f -name 'tile-index.json' -print -quit)
+          test -n "$osm" || { echo "OSM GeoJSON not found"; exit 1; }
+          test -n "$boundary" || { echo "ADM1 boundaries GeoJSON not found"; exit 1; }
+          test -n "$tile_index" || { echo "Minecraft heightmap tile-index.json not found in terrain artifact"; exit 1; }
+          echo "osm=$osm" >> "$GITHUB_OUTPUT"
+          echo "boundary=$boundary" >> "$GITHUB_OUTPUT"
+          echo "tile_index=$tile_index" >> "$GITHUB_OUTPUT"
       - name: Convert OSM objects into tile-local Minecraft coordinates
-        run: python map-generator/map_osm_to_minecraft.py
+        run: |
+          python map-generator/map_osm_to_minecraft.py \
+            --osm "${{ steps.inputs.outputs.osm }}" \
+            --boundary "${{ steps.inputs.outputs.boundary }}" \
+            --tile-index "${{ steps.inputs.outputs.tile_index }}"
       - name: Upload tile object manifests
         uses: actions/upload-artifact@v4
         with:
