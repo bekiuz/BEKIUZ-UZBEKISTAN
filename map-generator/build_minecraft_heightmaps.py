@@ -23,11 +23,11 @@ NODATA = -9999.0
 
 
 def coordinate_pairs(value: Any):
-    if isinstance(value, list) and len(value) >= 2 and all(
+    if isinstance(value, (list, tuple)) and len(value) >= 2 and all(
         isinstance(item, (int, float)) for item in value[:2]
     ):
         yield float(value[0]), float(value[1])
-    elif isinstance(value, list):
+    elif isinstance(value, (list, tuple)):
         for child in value:
             yield from coordinate_pairs(child)
 
