@@ -67,3 +67,18 @@ as a temporary artifact for inspection.
 
 This is deliberately one sample tile only. It is not the full Uzbekistan DEM mosaic
 and does not yet generate Minecraft terrain.
+
+
+## 6. Build the first heightmap
+
+Install the processing dependencies and convert the downloaded sample:
+
+```bash
+python -m pip install -r requirements-map.txt
+python map-generator/build_heightmap.py --size 256
+```
+
+The script writes a 256 × 256 16-bit PNG and a metadata JSON sidecar to
+`map-data/processed/dem-samples/`. The sidecar records the elevation range and
+georeferencing information needed to interpret the pixel values. GitHub Actions
+runs this step automatically and includes both outputs in its artifact.
