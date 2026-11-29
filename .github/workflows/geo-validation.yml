@@ -52,8 +52,15 @@ jobs:
         run: python map-generator/plan_dem_tiles.py
       - name: Verify planned DEM tiles against official bucket index
         run: python map-generator/verify_dem_tiles.py
-      - name: Download first batch of verified national DEM tiles
-        run: python map-generator/download_dem_batch.py --limit 6 --offset 0
+      - name: Download all verified national DEM tiles in resumable batches
+        shell: bash
+        run: |
+          tile_count=$(python -c "import json; print(json.load(open('map-data/processed/uzbekistan-dem-available-tile-plan.json'))['tile_count'])")
+          for ((offset=0; offset<tile_count; offset+=6)); do
+            python map-generator/download_dem_batch.py --limit 6 --offset "$offset" --output-dir map-data/raw/dem-batches/full-country
+          done
+      - name: Build and clip full-country DEM mosaic
+        run: python map-generator/mosaic_dem.py
       - name: Download one verified DEM sample near Tashkent
         run: python map-generator/download_dem_sample.py
       - name: Build 16-bit terrain heightmap
@@ -69,7 +76,8 @@ jobs:
             map-data/processed/uzbekistan-dem-available-tile-plan.json
             map-data/raw/dem-samples/*.tif
             map-data/raw/dem-samples/*.metadata.json
-            map-data/raw/dem-batches/batch-001/*
+            map-data/processed/uzbekistan-dem-mosaic.tif
+            map-data/processed/uzbekistan-dem-mosaic.metadata.json
             map-data/processed/dem-samples/*.png
             map-data/processed/dem-samples/*.metadata.json
           if-no-files-found: error
