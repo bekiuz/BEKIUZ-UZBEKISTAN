@@ -19,8 +19,16 @@
       "resolution_m": 90,
       "source_page": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
       "license": "Free and open under the applicable Copernicus DEM terms; preserve the required attribution notice.",
-      "status": "not-downloaded",
-      "attribution": "© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved"
+      "status": "tile-planner-implemented",
+      "attribution": "© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
+      "access": {
+        "distribution": "Public Amazon S3 bucket",
+        "bucket": "copernicus-dem-90m",
+        "region": "eu-central-1",
+        "tile_layout": "1 x 1 degree Cloud Optimized GeoTIFF tiles",
+        "tile_index_documentation": "https://copernicus-dem-90m.s3.amazonaws.com/readme.html",
+        "aws_open_data_registry": "https://registry.opendata.aws/copernicus-dem/"
+      }
     },
     {
       "id": "copernicus-dem-glo30",
