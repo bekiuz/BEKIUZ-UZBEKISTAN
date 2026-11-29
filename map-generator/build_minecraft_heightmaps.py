@@ -88,6 +88,9 @@ def build_tiles(
         raise ValueError("Boundary input contains no features.")
 
     output_dir.mkdir(parents=True, exist_ok=True)
+    config_path = Path(__file__).resolve().parents[1] / "config" / "world.json"
+    world_config = json.loads(config_path.read_text(encoding="utf-8"))
+    target_crs = world_config["terrain"]["world_projection"]["proj4"]
     tile_records = []
     diagnostics = {"regions_seen": 0, "candidate_tiles": 0, "inside_tiles": 0, "valid_tiles": 0}
     with rasterio.open(dem_path) as source:
@@ -108,10 +111,6 @@ def build_tiles(
             coords = list(coordinate_pairs(geometry.get("coordinates", [])))
             if not coords:
                 continue
-            center_lon = (min(p[0] for p in coords) + max(p[0] for p in coords)) / 2
-            center_lat = (min(p[1] for p in coords) + max(p[1] for p in coords)) / 2
-            target_epsg = utm_epsg(center_lon, center_lat)
-            target_crs = f"EPSG:{target_epsg}"
             projected = transform_geom("EPSG:4326", target_crs, geometry)
             projected_coords = list(coordinate_pairs(projected.get("coordinates", [])))
             if not projected_coords:
@@ -120,7 +119,7 @@ def build_tiles(
             min_y = min(p[1] for p in projected_coords)
             max_x = max(p[0] for p in projected_coords)
             max_y = max(p[1] for p in projected_coords)
-            print(f"Region {region_code}: UTM={target_crs}, projected_bounds=({min_x:.1f},{min_y:.1f},{max_x:.1f},{max_y:.1f})")
+            print(f"Region {region_code}: national_crs={target_crs}, projected_bounds=({min_x:.1f},{min_y:.1f},{max_x:.1f},{max_y:.1f})")
             x_start = math.floor(min_x / tile_span)
             x_end = math.floor(max_x / tile_span)
             y_start = math.floor(min_y / tile_span)
@@ -195,7 +194,7 @@ def build_tiles(
         "height_encoding": "16-bit grayscale; zero=no-data; 1..65535 maps to the national elevation range",
         "tile_size_blocks": tile_size_blocks,
         "meters_per_block": meters_per_block,
-        "projection_policy": "Each administrative region is processed in its own centroid-selected UTM zone; regions crossing zones are split only in later refinement.",
+        "projection_policy": "All regions use one national Lambert Conformal Conic CRS from config/world.json so adjacent regions share a continuous world grid.",
         "tile_count": len(tile_records),
         "tiles": tile_records,
         "attribution": "© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
