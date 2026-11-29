@@ -52,7 +52,7 @@ class JavaTerrainDatapackTests(unittest.TestCase):
             index = {
                 "attribution": "terrain attribution",
                 "tiles": [{
-                    "file": "sample.png", "width_blocks": 2, "height_blocks": 2,
+                    "file": "sample.png", "region": "Toshkent", "width_blocks": 2, "height_blocks": 2,
                     "tile_grid": {"x": 0, "y": 0}, "valid_pixel_percent": 100,
                 }],
             }
@@ -60,7 +60,7 @@ class JavaTerrainDatapackTests(unittest.TestCase):
             import json
             index_path.write_text(json.dumps(index), encoding="utf-8")
             output = root / "pack"
-            result = MODULE.export(index_path, heightmaps, output, max_tiles=1, commands_per_function=100)
+            result = MODULE.export(index_path, heightmaps, output, max_tiles=1, commands_per_function=100, region_match="Toshkent")
             self.assertEqual(result["tile_count"], 1)
             self.assertTrue((output / "pack.mcmeta").is_file())
             self.assertTrue((output / "data/bekiuz/functions/build.mcfunction").is_file())
