@@ -94,7 +94,7 @@ def _mask(width: int, height: int) -> Image.Image:
 
 def export(objects_dir: Path, tile_index_path: Path, heightmap_dir: Path, output_dir: Path,
            region_match: str = "Toshkent|Tashkent", max_tiles: int = 1,
-           commands_per_function: int = 8000) -> dict:
+           commands_per_function: int = 8000, tile_file: str | None = None) -> dict:
     index = json.loads(tile_index_path.read_text(encoding="utf-8"))
     object_index_path = objects_dir / "objects-index.json"
     object_index = json.loads(object_index_path.read_text(encoding="utf-8"))
@@ -102,6 +102,7 @@ def export(objects_dir: Path, tile_index_path: Path, heightmap_dir: Path, output
     candidates = [
         tile for tile in index.get("tiles", [])
         if re.search(region_match, str(tile.get("region", "")), re.IGNORECASE)
+        and (tile_file is None or tile.get("file") == tile_file)
         and tile.get("file") in object_by_heightmap
     ]
     if not candidates:
@@ -239,9 +240,10 @@ def main() -> int:
     parser.add_argument("--region-match", default="Toshkent|Tashkent")
     parser.add_argument("--max-tiles", type=int, default=1)
     parser.add_argument("--commands-per-function", type=int, default=8000)
+    parser.add_argument("--tile-file", help="Exact terrain heightmap filename to render")
     args = parser.parse_args()
     result = export(args.objects_dir, args.tile_index, args.heightmap_dir, args.output_dir,
-                    args.region_match, args.max_tiles, args.commands_per_function)
+                    args.region_match, args.max_tiles, args.commands_per_function, args.tile_file)
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0
 
