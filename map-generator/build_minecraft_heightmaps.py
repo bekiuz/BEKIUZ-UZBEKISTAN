@@ -89,16 +89,19 @@ def build_tiles(
 
     output_dir.mkdir(parents=True, exist_ok=True)
     tile_records = []
+    diagnostics = {"regions_seen": 0, "candidate_tiles": 0, "inside_tiles": 0, "valid_tiles": 0}
     with rasterio.open(dem_path) as source:
         if source.crs is None:
             raise ValueError("National DEM must have a CRS.")
         minimum, maximum = _elevation_range(source)
+        print(f"DEM diagnostics: CRS={source.crs}, bounds={source.bounds}, size={source.width}x{source.height}, nodata={source.nodata}")
         tile_span = tile_size_blocks * meters_per_block
 
         for feature_index, feature in enumerate(features, start=1):
             geometry = feature.get("geometry") or {}
             if geometry.get("type") not in ("Polygon", "MultiPolygon"):
                 continue
+            diagnostics["regions_seen"] += 1
             properties = feature.get("properties") or {}
             region_name = str(properties.get("shapeName") or f"region-{feature_index}")
             region_code = str(properties.get("shapeISO") or f"UZ-{feature_index:02d}")
@@ -117,6 +120,7 @@ def build_tiles(
             min_y = min(p[1] for p in projected_coords)
             max_x = max(p[0] for p in projected_coords)
             max_y = max(p[1] for p in projected_coords)
+            print(f"Region {region_code}: UTM={target_crs}, projected_bounds=({min_x:.1f},{min_y:.1f},{max_x:.1f},{max_y:.1f})")
             x_start = math.floor(min_x / tile_span)
             x_end = math.floor(max_x / tile_span)
             y_start = math.floor(min_y / tile_span)
@@ -124,6 +128,7 @@ def build_tiles(
 
             for tile_x in range(x_start, x_end + 1):
                 for tile_y in range(y_start, y_end + 1):
+                    diagnostics["candidate_tiles"] += 1
                     left = tile_x * tile_span
                     bottom = tile_y * tile_span
                     right = left + tile_span
@@ -136,6 +141,7 @@ def build_tiles(
                     )
                     if not inside.any():
                         continue
+                    diagnostics["inside_tiles"] += 1
                     elevations = np.full(shape, NODATA, dtype=np.float32)
                     reproject(
                         source=rasterio.band(source, 1),
@@ -152,6 +158,7 @@ def build_tiles(
                     valid = inside & np.isfinite(elevations) & (elevations != NODATA)
                     if not valid.any():
                         continue
+                    diagnostics["valid_tiles"] += 1
                     encoded = encode_heightmap(elevations, valid, minimum, maximum)
                     filename = (
                         f"{_slug(region_code)}-{tile_x:+06d}-{tile_y:+06d}-heightmap.png"
@@ -171,6 +178,10 @@ def build_tiles(
                         "valid_pixel_percent": round(float(valid.mean() * 100), 3),
                     })
             print(f"Processed {region_name} ({region_code})")
+
+    print(f"Heightmap diagnostics: {diagnostics}")
+    if not tile_records:
+        raise ValueError(f"No terrain tiles were generated. Diagnostics: {diagnostics}. Check DEM CRS/coverage against the projected region polygons.")
 
     if limit is not None:
         # Limit is applied to the produced index, primarily for quick local smoke tests.
