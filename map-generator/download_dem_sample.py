@@ -52,7 +52,7 @@ def download_tile(tile: dict, output_dir: Path, resolution: str) -> dict:
                 total += len(chunk)
         with temporary.open("rb") as stream:
             header = stream.read(4)
-        if header not in (b"II*\\x00", b"MM\\x00*", b"II+\\x00", b"MM\\x00+"):
+        if len(header) != 4 or header[:2] not in (b"II", b"MM") or header[2:] not in (bytes((42, 0)), bytes((43, 0))):
             raise ValueError("Downloaded file does not have a valid TIFF/BigTIFF header.")
         temporary.replace(target)
     except Exception:
