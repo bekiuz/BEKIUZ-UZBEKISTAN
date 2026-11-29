@@ -1,0 +1,89 @@
+name: Rebuild Minecraft terrain tiles from verified DEM
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Successful geographic data run containing the national DEM mosaic"
+        required: true
+        default: "46277821890"
+        type: string
+  push:
+    paths:
+      - "map-generator/build_minecraft_heightmaps.py"
+      - "tests/test_build_minecraft_heightmaps.py"
+      - "config/world.json"
+      - ".github/workflows/terrain-from-mosaic.yml"
+
+env:
+  SOURCE_RUN_ID: ${{ inputs.source_run_id || '46277821890' }}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install map dependencies
+        run: python -m pip install -r requirements-map.txt
+      - name: Test terrain tile generator
+        run: python -m unittest discover -s tests -p 'test_build_minecraft_heightmaps.py' -v
+      - name: Download verified national DEM and boundaries
+        uses: actions/download-artifact@v4
+        with:
+          name: uzbekistan-boundaries-and-dem-sample
+          path: source-artifact
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ env.SOURCE_RUN_ID }}
+      - name: Locate required source files
+        id: inputs
+        shell: bash
+        run: |
+          dem=$(find source-artifact -type f -name 'uzbekistan-dem-mosaic.tif' -print -quit)
+          boundary=$(find source-artifact -type f -name 'uzbekistan-adm1.geojson' -print -quit)
+          test -n "$dem" || { echo "National DEM mosaic missing"; exit 1; }
+          test -n "$boundary" || { echo "ADM1 boundary file missing"; exit 1; }
+          echo "dem=$dem" >> "$GITHUB_OUTPUT"
+          echo "boundary=$boundary" >> "$GITHUB_OUTPUT"
+      - name: Generate national-projection Minecraft heightmaps
+        run: |
+          python map-generator/build_minecraft_heightmaps.py \
+            --dem "${{ steps.inputs.outputs.dem }}" \
+            --boundary "${{ steps.inputs.outputs.boundary }}" \
+            --output-dir map-data/processed/minecraft-heightmaps \
+            --tile-size-blocks 512 --meters-per-block 30
+      - name: Validate non-empty heightmap output
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          index = json.loads(Path("map-data/processed/minecraft-heightmaps/tile-index.json").read_text())
+          tiles = index.get("tiles", [])
+          if not tiles:
+              raise SystemExit("No Minecraft terrain tiles were generated.")
+          missing = [tile["file"] for tile in tiles if not (Path("map-data/processed/minecraft-heightmaps") / tile["file"]).is_file()]
+          if missing:
+              raise SystemExit(f"Missing generated PNGs: {missing[:10]}")
+          print(f"Validated {len(tiles)} terrain tiles across {len(set(t['region_code'] for t in tiles))} regions.")
+          PY
+      - name: Upload verified terrain tile artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: uzbekistan-terrain-heightmaps
+          path: |
+            ${{ steps.inputs.outputs.boundary }}
+            map-data/processed/minecraft-heightmaps/**
+          if-no-files-found: error
+          retention-days: 14
