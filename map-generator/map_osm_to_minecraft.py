@@ -16,10 +16,12 @@ from shapely.ops import transform as transform_geometry
 from shapely.prepared import prep
 from shapely.strtree import STRtree
 
-CATEGORY_KEYS = ("shop", "amenity", "building", "highway", "tourism", "leisure", "historic", "public_transport", "railway", "waterway")
+CATEGORY_KEYS = ("shop", "amenity", "aeroway", "building", "highway", "tourism", "leisure", "historic", "public_transport", "railway", "waterway", "place", "natural", "landuse")
 
 
 def category(tags: dict) -> str:
+    if str(tags.get("mountain_pass", "")).lower() in ("yes", "true", "1"):
+        return "mountain_pass"
     for key in CATEGORY_KEYS:
         if tags.get(key) not in (None, "", "no"):
             return key
@@ -49,6 +51,21 @@ def minecraft_style(tags: dict, kind: str) -> dict:
         return {"surface_block": "minecraft:stone_bricks", "wall_block": "minecraft:bricks",
                 "roof_block": "minecraft:brick_slab", "height_blocks": 6,
                 "render_as": "building_footprint"}
+    if kind == "aeroway":
+        if value in ("runway", "taxiway", "apron"):
+            return {"surface_block": "minecraft:gray_concrete", "width_blocks": 8 if value == "runway" else 3, "render_as": "road"}
+        return {"marker_block": "minecraft:iron_block", "render_as": "poi"}
+    if kind == "mountain_pass":
+        return {"marker_block": "minecraft:lodestone", "render_as": "poi", "landmark": "mountain_pass"}
+    if kind == "place":
+        return {"marker_block": "minecraft:oak_sign", "render_as": "poi", "landmark": value}
+    if kind == "natural":
+        if value in ("water", "wetland"):
+            return {"surface_block": "minecraft:water", "render_as": "water"}
+        return {"marker_block": "minecraft:moss_block", "render_as": "poi"}
+    if kind == "landuse":
+        block = "minecraft:gray_concrete" if value in ("industrial", "commercial", "retail") else "minecraft:grass_block"
+        return {"surface_block": block, "render_as": "area"}
     if kind == "waterway":
         return {"surface_block": "minecraft:water", "render_as": "water"}
     if kind == "railway":
