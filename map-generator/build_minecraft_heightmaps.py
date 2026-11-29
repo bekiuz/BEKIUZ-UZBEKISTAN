@@ -32,11 +32,6 @@ def coordinate_pairs(value: Any):
             yield from coordinate_pairs(child)
 
 
-def utm_epsg(longitude: float, latitude: float) -> int:
-    zone = max(1, min(60, int(math.floor((longitude + 180) / 6)) + 1))
-    return (32600 if latitude >= 0 else 32700) + zone
-
-
 def encode_heightmap(values: np.ndarray, valid: np.ndarray, minimum: float, maximum: float) -> np.ndarray:
     """Encode elevations consistently across every tile; zero is reserved for no-data."""
     encoded = np.zeros(values.shape, dtype=np.uint16)
