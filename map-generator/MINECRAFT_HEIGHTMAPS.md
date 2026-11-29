@@ -18,10 +18,7 @@ Optional settings:
 python map-generator/build_minecraft_heightmaps.py --tile-size-blocks 512 --meters-per-block 30
 ```
 
-Each administrative feature is transformed to a centroid-selected local UTM
-zone. The generator creates square 512 × 512 heightmap PNGs on a metric grid,
-masks pixels outside the region polygon, and records a tile index with region,
-projection, bounds, scale, and valid-pixel coverage. All tiles use the same
+All 14 administrative features use the single Uzbekistan Lambert Conformal Conic projection defined in `config/world.json`. This keeps every region on one shared metric grid so roads and terrain can meet across administrative borders. The generator creates square 512 × 512 heightmap PNGs, masks pixels outside each region polygon, and records region, projection, bounds, scale, and valid-pixel coverage in the tile index. All tiles use the same
 national elevation range, so the same encoded value represents the same
 elevation across regions. Pixel value 0 is reserved for no-data; valid
 elevations use values 1–65535.
