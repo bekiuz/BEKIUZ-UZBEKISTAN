@@ -1,6 +1,7 @@
 name: Geographic data checks
 
 on:
+  workflow_dispatch:
   push:
     paths:
       - "map-generator/**"
