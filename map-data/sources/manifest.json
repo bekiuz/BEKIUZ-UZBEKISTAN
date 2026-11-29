@@ -13,6 +13,20 @@
       "status": "not-downloaded"
     },
     {
+      "id": "openstreetmap-uzbekistan",
+      "purpose": "Country-wide mapped real-world features for Minecraft placement: shops, amenities, buildings, roads, tourism, leisure, historic places, public transport, railways, and waterways",
+      "provider": "OpenStreetMap contributors via Geofabrik",
+      "source_page": "https://download.geofabrik.de/asia/uzbekistan/",
+      "source_file": "https://download.geofabrik.de/asia/uzbekistan-latest.osm.pbf",
+      "format": "OSM PBF, exported to GeoJSON with Osmium Tool",
+      "license": "Open Database License (ODbL)",
+      "attribution": "© OpenStreetMap contributors",
+      "attribution_url": "https://www.openstreetmap.org/copyright",
+      "status": "importer-and-workflow-added",
+      "output": "map-data/processed/osm/uzbekistan-features.geojson",
+      "note": "Community mapping may be incomplete; feature absence is not evidence of real-world absence."
+    },
+    {
       "id": "copernicus-dem-glo90",
       "purpose": "Initial elevation surface for terrain generation",
       "provider": "Copernicus Data Space Ecosystem / ESA",
