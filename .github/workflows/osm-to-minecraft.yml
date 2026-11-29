@@ -6,11 +6,23 @@ on:
       osm_run_id:
         description: "Successful OSM import workflow run ID"
         required: true
+        default: "46277852494"
         type: string
       terrain_run_id:
         description: "Successful terrain workflow run ID"
         required: true
+        default: "46277821890"
         type: string
+  push:
+    paths:
+      - "map-generator/map_osm_to_minecraft.py"
+      - "tests/test_map_osm_to_minecraft.py"
+      - ".github/workflows/osm-to-minecraft.yml"
+      - "requirements-map.txt"
+
+env:
+  OSM_RUN_ID: ${{ inputs.osm_run_id || '46277852494' }}
+  TERRAIN_RUN_ID: ${{ inputs.terrain_run_id || '46277821890' }}
 
 permissions:
   actions: read
@@ -36,7 +48,7 @@ jobs:
           path: map-data/processed/osm
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.osm_run_id }}
+          run-id: ${{ env.OSM_RUN_ID }}
       - name: Download terrain and boundaries artifact
         uses: actions/download-artifact@v4
         with:
@@ -44,7 +56,7 @@ jobs:
           path: map-data
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.terrain_run_id }}
+          run-id: ${{ env.TERRAIN_RUN_ID }}
       - name: Convert OSM objects into tile-local Minecraft coordinates
         run: python map-generator/map_osm_to_minecraft.py
       - name: Upload tile object manifests
