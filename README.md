@@ -51,8 +51,8 @@ The geographic pipeline validates all 14 administrative boundaries, downloads 82
 - [x] Generate projected 16-bit terrain heightmap tiles for Minecraft
 - [ ] Convert terrain heightmaps into Java Edition chunks and a playable test world
 - [ ] Create the first playable test region
-- [x] Import mapped OSM roads, buildings, shops, waterways and amenities into tile-local placement manifests
-- [ ] Build those placement manifests into Minecraft roads, buildings and landmark structures
+- [ ] Convert mapped OSM roads, buildings, shops, waterways and amenities into validated tile-local placement manifests
+- [ ] Build placement manifests into Minecraft roads, buildings and landmark structures
 - [ ] Add wildlife, NPCs, items, and AI gameplay systems
 - [ ] Plan Bedrock compatibility and release packaging
 
