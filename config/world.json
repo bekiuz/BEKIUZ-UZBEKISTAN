@@ -17,7 +17,12 @@
     "vertical_scale_m_per_block": 10,
     "vertical_exaggeration": 3,
     "tile_size_blocks": 512,
-    "coordinate_handling": "Keep source coordinates in WGS84; reproject each processing tile to a suitable local metric CRS before measuring distances."
+    "coordinate_handling": "Keep source coordinates in WGS84; reproject each processing tile to a suitable local metric CRS before measuring distances.",
+    "world_projection": {
+      "name": "Uzbekistan Lambert Conformal Conic",
+      "proj4": "+proj=lcc +lat_1=38 +lat_2=45 +lat_0=41.5 +lon_0=64.5 +datum=WGS84 +units=m +no_defs +type=crs",
+      "note": "One national metric coordinate system keeps every region, road and terrain tile in the same continuous Minecraft world grid."
+    }
   },
   "administrative_units": {
     "expected_adm1_features": 14,
