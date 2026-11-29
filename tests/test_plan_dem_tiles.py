@@ -36,7 +36,8 @@ class PlanDemTilesTests(unittest.TestCase):
     def test_builds_tiles_across_degree_edges(self):
         data = self.sample_boundaries()
         data["features"][0]["geometry"]["coordinates"] = [[
-            [69.8, 41.8], [70.2, 41.8], [70.2, 42.1], [69.8, 41.8]
+            [69.8, 41.8], [70.2, 41.8], [70.2, 42.1],
+            [69.8, 42.1], [69.8, 41.8]
         ]]
         plan = MODULE.build_plan(data)
         self.assertEqual(plan["tile_count"], 4)
@@ -55,7 +56,7 @@ class PlanDemTilesTests(unittest.TestCase):
             }]
         }
         plan = MODULE.build_plan(data)
-        self.assertEqual(plan["tile_count"], 6)
+        self.assertEqual(plan["tile_count"], 8)
         self.assertNotIn("Copernicus_DSM_COG_30_N02_00_E002_00_DEM", {
             tile["tile_id"] for tile in plan["tiles"]
         })
