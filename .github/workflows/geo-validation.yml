@@ -13,6 +13,10 @@ on:
       - "tests/**"
       - ".github/workflows/geo-validation.yml"
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
