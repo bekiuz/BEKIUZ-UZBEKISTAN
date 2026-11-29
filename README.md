@@ -37,7 +37,7 @@ Potential sources include OpenStreetMap for mapped features and Copernicus DEM f
 
 ## Getting started
 
-The available preparation tools include a GeoJSON inspector and a Copernicus DEM tile planner. The planner runs after boundary acquisition in GitHub Actions and publishes its tile manifest as an artifact. It plans tile URLs but does not yet download elevation rasters.\n\nThe first available tool is a lightweight GeoJSON inspector:
+The preparation pipeline validates Uzbekistan's administrative boundaries, plans and verifies Copernicus DEM tiles, downloads one Tashkent-area sample, and converts it into a 256 × 256 16-bit heightmap. GitHub Actions publishes the generated PNG and metadata as a temporary artifact. See [map-generator/HEIGHTMAP.md](map-generator/HEIGHTMAP.md).\n\nA lightweight GeoJSON inspector is also available:
 
 ```bash
 python map-generator/inspect_geojson.py path/to/dataset.geojson
@@ -53,7 +53,7 @@ It validates basic GeoJSON structure and reports the feature count and coordinat
 - [ ] Select a documented map projection and world scale
 - [ ] Acquire and validate Uzbekistan boundary data
 - [x] Build a reproducible Copernicus DEM tile plan from national boundaries
-- [x] Verify Copernicus DEM tile availability and download one Tashkent-area sample tile\n- [ ] Download and mosaic all required elevation tiles; build a terrain prototype
+- [x] Verify Copernicus DEM tile availability and download one Tashkent-area sample tile\n- [x] Generate the first 16-bit heightmap from the Tashkent-area DEM sample\n- [ ] Download and mosaic all required elevation tiles; build a full-country terrain prototype
 - [ ] Create the first playable test region
 - [ ] Add cities, roads, rivers, and landmark structures
 - [ ] Add wildlife, NPCs, items, and AI gameplay systems
