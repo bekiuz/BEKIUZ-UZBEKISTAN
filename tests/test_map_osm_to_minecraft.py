@@ -15,6 +15,8 @@ class OSMToMinecraftTests(unittest.TestCase):
         self.assertEqual(MODULE.category({"shop": "supermarket"}), "shop")
         self.assertEqual(MODULE.category({"amenity": "school"}), "amenity")
         self.assertEqual(MODULE.category({"highway": "residential"}), "highway")
+        self.assertEqual(MODULE.category({"aeroway": "runway"}), "aeroway")
+        self.assertEqual(MODULE.category({"mountain_pass": "yes", "highway": "primary"}), "mountain_pass")
         self.assertEqual(MODULE.category({"name": "No tagged type"}), "other")
 
     def test_minecraft_style_mapping(self):
@@ -23,6 +25,10 @@ class OSMToMinecraftTests(unittest.TestCase):
         self.assertEqual(road["width_blocks"], 4)
         school = MODULE.minecraft_style({"amenity": "school"}, "amenity")
         self.assertEqual(school["marker_block"], "minecraft:bookshelf")
+        runway = MODULE.minecraft_style({"aeroway": "runway"}, "aeroway")
+        self.assertEqual(runway["render_as"], "road")
+        pass_style = MODULE.minecraft_style({"mountain_pass": "yes"}, "mountain_pass")
+        self.assertEqual(pass_style["landmark"], "mountain_pass")
 
     def test_local_coordinate_conversion(self):
         from shapely.geometry import Point
