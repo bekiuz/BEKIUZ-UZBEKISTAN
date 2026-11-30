@@ -26,6 +26,16 @@ class JavaTerrainDatapackTests(unittest.TestCase):
         self.assertIn("fill 11 319 0 11 319 0 minecraft:snow_block", commands)
         self.assertTrue(any(command.startswith("fill 8 ") for command in commands))
 
+    def test_select_contiguous_tiles_prefers_neighbors(self):
+        tiles = [
+            {"file": "seed.png", "tile_grid": {"x": 0, "y": 0}, "valid_pixel_percent": 99},
+            {"file": "east.png", "tile_grid": {"x": 1, "y": 0}, "valid_pixel_percent": 80},
+            {"file": "far.png", "tile_grid": {"x": 9, "y": 9}, "valid_pixel_percent": 100},
+            {"file": "north.png", "tile_grid": {"x": 0, "y": 1}, "valid_pixel_percent": 70},
+        ]
+        selected = MODULE.select_contiguous_tiles(tiles, 3)
+        self.assertEqual([item["file"] for item in selected], ["seed.png", "east.png", "north.png"])
+
     def test_fill_volume_is_bounded(self):
         tile = {
             "file": "wide.png",
