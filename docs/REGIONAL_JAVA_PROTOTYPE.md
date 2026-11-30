@@ -26,6 +26,22 @@ For a smaller first test, open `REGIONS_BUILD_REPORT.json`, take one tile's file
 
 Back up the test world before running generated functions. Large builds can take time and may hit Minecraft's command-chain limit.
 
+## Uzbek regional house styles
+
+The Java exporter now assigns different vernacular material palettes by administrative region instead of using one generic brick house everywhere:
+
+- Karakalpakstan: packed-earth/adobe walls and sandstone roofs
+- Khorezm: mud-brick walls with red roofs and turquoise parapet accents
+- Bukhara: fired-brick walls, pale sandstone roofs and blue accents
+- Samarkand: brick walls, cut-sandstone roofs and blue accents
+- Fergana Valley (Fergana, Namangan and Andijan): brick/plaster palette with green accents
+- Tashkent city: more urban stone-brick and smooth-stone palette; Tashkent Region uses a separate mahalla palette
+- Navoi, Jizzakh, Syrdarya, Kashkadarya and Surkhandarya: region-specific adobe, sandstone and terracotta palettes
+
+Mapped building levels and building types influence the generated height. Polygon holes are preserved as open courtyards when the source mapping includes them. The style choice is deterministic, so the same building keeps its palette between builds.
+
+**Important scale limit:** the national terrain currently uses 30 metres per block. That is too coarse for doors, windows, detailed ayvons and small courtyards. The regional palettes improve the broad look, but convincing Uzbek house models need a separate finer building-detail layer (or a higher-resolution urban world scale). The project must not claim detailed house geometry until that layer is implemented and tested in Minecraft.
+
 ## Scope and limitations
 
 This artifact is a regional proof-of-pipeline, not a complete Uzbekistan world. It currently places one representative connected tile per region (14 tiles total), not every terrain tile. Buildings are simplified footprints, mapped objects only are present, and the 30 m/block scale makes small structures coarse. The next stage is to expand tile coverage and move the full-country build toward a chunk/world-generation mod instead of one enormous command datapack.
