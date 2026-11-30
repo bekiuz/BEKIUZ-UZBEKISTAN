@@ -27,10 +27,12 @@ on:
       - "map-generator/export_java_regional_datapack.py"
       - "map-generator/export_java_osm_datapack.py"
       - "map-generator/export_java_terrain_datapack.py"
+      - "map-generator/export_uzbek_house_catalog.py"
       - ".github/workflows/regional-java-datapack.yml"
       - "tests/test_export_java_regional_datapack.py"
       - "tests/test_export_java_osm_datapack.py"
       - "tests/test_export_java_terrain_datapack.py"
+      - "tests/test_export_uzbek_house_catalog.py"
 
 env:
   OBJECTS_RUN_ID: ${{ github.event.workflow_run.id || inputs.objects_run_id || '46283653846' }}
@@ -62,6 +64,7 @@ jobs:
           python -m unittest discover -s tests -p 'test_export_java_terrain_datapack.py' -v
           python -m unittest discover -s tests -p 'test_export_java_osm_datapack.py' -v
           python -m unittest discover -s tests -p 'test_export_java_regional_datapack.py' -v
+          python -m unittest discover -s tests -p 'test_export_uzbek_house_catalog.py' -v
       - name: Download OSM tile manifests
         uses: actions/download-artifact@v4
         with:
@@ -106,6 +109,8 @@ jobs:
           from pathlib import Path
           report = json.loads(Path("build/worlds/bekiuz-uzbekistan-regional/REGIONS_BUILD_REPORT.json").read_text())
           assert report["region_count"] == 14, f"Expected 14 regions, got {report['region_count']}"
+          assert report["house_catalog"]["template_count"] == 14
+          assert (Path("build/worlds/bekiuz-uzbekistan-regional/data/bekiuz/functions/houses/gallery.mcfunction")).is_file()
           print(f"Validated {report['region_count']} regions and {sum(len(r['terrain_tiles']) for r in report['regions'])} terrain tiles")
           PY
       - name: Upload all-region Java datapack
