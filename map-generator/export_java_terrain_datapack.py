@@ -119,14 +119,19 @@ def select_contiguous_tiles(candidates: list[dict], max_tiles: int) -> list[dict
     return selected
 
 def export(tile_index_path: Path, heightmap_dir: Path, output_dir: Path,
-           max_tiles: int = 1, commands_per_function: int = 10000, region_match: str | None = None) -> dict:
+           max_tiles: int = 1, commands_per_function: int = 10000,
+           region_match: str | None = None, tile_files: list[str] | None = None) -> dict:
     index = json.loads(tile_index_path.read_text(encoding="utf-8"))
     tiles = index.get("tiles", [])
     if not tiles:
         raise ValueError("Terrain tile index is empty.")
     if max_tiles < 1 or commands_per_function < 100:
         raise ValueError("max_tiles must be positive and commands_per_function at least 100.")
-    candidates = [tile for tile in tiles if region_match is None or re.search(region_match, str(tile.get("region", "")), re.IGNORECASE)]
+    candidates = [
+        tile for tile in tiles
+        if (region_match is None or re.search(region_match, str(tile.get("region", "")), re.IGNORECASE))
+        and (tile_files is None or tile.get("file") in tile_files)
+    ]
     if not candidates:
         raise ValueError(f"No terrain tile matched region: {region_match}")
     selected = select_contiguous_tiles(candidates, max_tiles)
@@ -211,8 +216,11 @@ def main() -> int:
     parser.add_argument("--max-tiles", type=int, default=1)
     parser.add_argument("--commands-per-function", type=int, default=10000)
     parser.add_argument("--region-match", help="Optional case-insensitive regex for administrative region name")
+    parser.add_argument("--tile-files", help="Comma-separated exact heightmap filenames to export")
     args = parser.parse_args()
-    result = export(args.tile_index, args.heightmap_dir, args.output_dir, args.max_tiles, args.commands_per_function, args.region_match)
+    tile_files = [name for name in args.tile_files.split(",") if name] if args.tile_files else None
+    result = export(args.tile_index, args.heightmap_dir, args.output_dir, args.max_tiles,
+                    args.commands_per_function, args.region_match, tile_files)
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0
 
