@@ -6,7 +6,7 @@ on:
       objects_run_id:
         description: "Successful OSM-to-Minecraft workflow run ID"
         required: true
-        default: "46283653846"
+        default: "46283942858"
         type: string
       terrain_run_id:
         description: "Successful terrain heightmap workflow run ID"
@@ -78,13 +78,13 @@ jobs:
           echo "tile_index=$tile_index" >> "$GITHUB_OUTPUT"
           echo "heightmaps=$(dirname "$tile_index")" >> "$GITHUB_OUTPUT"
           echo "objects_dir=$(dirname "$object_index")" >> "$GITHUB_OUTPUT"
-      - name: Export one Toshkent terrain tile
+      - name: Export a connected Toshkent terrain cluster
         run: |
           python map-generator/export_java_terrain_datapack.py \
             --tile-index "${{ steps.inputs.outputs.tile_index }}" \
             --heightmap-dir "${{ steps.inputs.outputs.heightmaps }}" \
             --output-dir build/worlds/bekiuz-uzbekistan-toshkent \
-            --max-tiles 1 \
+            --max-tiles 4 \
             --region-match "${{ env.REGION_MATCH }}"
       - name: Read selected terrain tile
         id: selected
@@ -92,10 +92,10 @@ jobs:
           python - <<'PY'
           import json, os
           report = json.load(open("build/worlds/bekiuz-uzbekistan-toshkent/README.json", encoding="utf-8"))
-          tile = report["generated_tiles"][0]["heightmap"]
+          tiles = [item["heightmap"] for item in report["generated_tiles"]]
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-              out.write(f"tile_file={tile}\n")
-          print(f"Selected tile: {tile}")
+              out.write("tile_files=" + ",".join(tiles) + "\n")
+          print(f"Selected connected tiles ({len(tiles)}): {tiles}")
           PY
       - name: Place roads buildings airports and landmarks
         run: |
@@ -105,8 +105,8 @@ jobs:
             --heightmap-dir "${{ steps.inputs.outputs.heightmaps }}" \
             --output-dir build/worlds/bekiuz-uzbekistan-toshkent \
             --region-match "${{ env.REGION_MATCH }}" \
-            --tile-file "${{ steps.selected.outputs.tile_file }}" \
-            --max-tiles 1
+            --tile-files "${{ steps.selected.outputs.tile_files }}" \
+            --max-tiles 4
       - name: Validate combined Java datapack
         run: |
           test -s build/worlds/bekiuz-uzbekistan-toshkent/pack.mcmeta
