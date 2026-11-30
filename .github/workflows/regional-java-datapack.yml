@@ -1,0 +1,106 @@
+name: Build all-region Java datapack
+
+on:
+  workflow_dispatch:
+    inputs:
+      objects_run_id:
+        description: "Successful OSM-to-Minecraft workflow run ID"
+        required: true
+        default: "46283942858"
+        type: string
+      terrain_run_id:
+        description: "Successful terrain heightmap workflow run ID"
+        required: true
+        default: "46280344129"
+        type: string
+      max_tiles_per_region:
+        description: "Connected sample tiles per administrative region"
+        required: true
+        default: "1"
+        type: string
+  workflow_run:
+    workflows: ["Map OSM objects to Minecraft tiles"]
+    types: [completed]
+
+env:
+  OBJECTS_RUN_ID: ${{ github.event.workflow_run.id || inputs.objects_run_id || '46283942858' }}
+  TERRAIN_RUN_ID: ${{ inputs.terrain_run_id || '46280344129' }}
+  MAX_TILES_PER_REGION: ${{ inputs.max_tiles_per_region || '1' }}
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: bekiuz-all-region-java-datapack-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  export-regions:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install exporter dependencies
+        run: python -m pip install "numpy>=2,<3" "Pillow>=11,<13"
+      - name: Test Java exporters
+        run: |
+          python -m unittest discover -s tests -p 'test_export_java_terrain_datapack.py' -v
+          python -m unittest discover -s tests -p 'test_export_java_osm_datapack.py' -v
+      - name: Download OSM tile manifests
+        uses: actions/download-artifact@v4
+        with:
+          name: uzbekistan-minecraft-objects
+          path: osm-objects
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ env.OBJECTS_RUN_ID }}
+      - name: Download national terrain heightmaps
+        uses: actions/download-artifact@v4
+        with:
+          name: uzbekistan-terrain-heightmaps
+          path: terrain-source
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ env.TERRAIN_RUN_ID }}
+      - name: Locate generated inputs
+        id: inputs
+        shell: bash
+        run: |
+          tile_index=$(find terrain-source -type f -name tile-index.json -print -quit)
+          object_index=$(find osm-objects -type f -name objects-index.json -print -quit)
+          test -n "$tile_index" || { echo "Terrain tile-index.json missing"; exit 1; }
+          test -n "$object_index" || { echo "OSM objects-index.json missing"; exit 1; }
+          echo "tile_index=$tile_index" >> "$GITHUB_OUTPUT"
+          echo "heightmaps=$(dirname "$tile_index")" >> "$GITHUB_OUTPUT"
+          echo "objects_dir=$(dirname "$object_index")" >> "$GITHUB_OUTPUT"
+      - name: Build one connected sample from every region
+        run: |
+          python map-generator/export_java_regional_datapack.py \
+            --tile-index "${{ steps.inputs.outputs.tile_index }}" \
+            --heightmap-dir "${{ steps.inputs.outputs.heightmaps }}" \
+            --objects-dir "${{ steps.inputs.outputs.objects_dir }}" \
+            --output-dir build/worlds/bekiuz-uzbekistan-regional \
+            --max-tiles-per-region "${{ env.MAX_TILES_PER_REGION }}"
+      - name: Validate national regional datapack
+        run: |
+          test -s build/worlds/bekiuz-uzbekistan-regional/pack.mcmeta
+          test -s build/worlds/bekiuz-uzbekistan-regional/data/bekiuz/functions/build.mcfunction
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("build/worlds/bekiuz-uzbekistan-regional/REGIONS_BUILD_REPORT.json").read_text())
+          assert report["region_count"] == 14, f"Expected 14 regions, got {report['region_count']}"
+          print(f"Validated {report['region_count']} regions and {sum(len(r['terrain_tiles']) for r in report['regions'])} terrain tiles")
+          PY
+      - name: Upload all-region Java datapack
+        uses: actions/upload-artifact@v4
+        with:
+          name: bekiuz-uzbekistan-all-region-java-prototype
+          path: build/worlds/bekiuz-uzbekistan-regional/
+          if-no-files-found: error
+          retention-days: 14
