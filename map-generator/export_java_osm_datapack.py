@@ -206,7 +206,12 @@ def export(objects_dir: Path, tile_index_path: Path, heightmap_dir: Path, output
                     commands.append(f"setblock {origin_x+x} {y+1} {origin_z+z} {block}")
 
         if not commands:
-            raise ValueError(f"No renderable OSM objects in selected tile {tile['file']}")
+            summaries.append({
+                "heightmap": tile["file"], "region": tile["region"],
+                "feature_count": len(manifest.get("features", [])), "rendered_counts": counts,
+                "commands": 0, "function_parts": 0,
+            })
+            continue
         part_calls = []
         for part_index in range(0, len(commands), commands_per_function):
             part_name = f"{stem}_{part_index // commands_per_function:04d}"
