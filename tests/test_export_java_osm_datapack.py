@@ -41,7 +41,7 @@ class JavaOSMDatapackTests(unittest.TestCase):
             (objects / "objects-index.json").write_text(json.dumps({
                 "attribution": "© OpenStreetMap contributors",
                 "license": "ODbL",
-                "tiles": [{"heightmap_tile": tile["file"], "file": "toshkent-objects.json", "feature_count": 2}],
+                "tiles": [{"heightmap_tile": tile["file"], "file": "toshkent-objects.json", "feature_count": 3}],
             }), encoding="utf-8")
             (objects / "toshkent-objects.json").write_text(json.dumps({
                 "features": [
@@ -50,6 +50,9 @@ class JavaOSMDatapackTests(unittest.TestCase):
                      "minecraft": {"render_as": "road", "width_blocks": 1}},
                     {"category": "shop", "geometry_type": "Point", "coordinates": [4, 4],
                      "minecraft": {"render_as": "poi", "marker_block": "minecraft:barrel"}},
+                    {"category": "landuse", "geometry_type": "Polygon",
+                     "coordinates": [[[1, 1], [6, 1], [6, 6], [1, 6], [1, 1]]],
+                     "minecraft": {"render_as": "area", "surface_block": "minecraft:grass_block"}},
                 ]
             }), encoding="utf-8")
             functions = pack / "data" / "bekiuz" / "functions"
@@ -60,6 +63,9 @@ class JavaOSMDatapackTests(unittest.TestCase):
             self.assertIn("function bekiuz:tiles/terrain", build)
             self.assertIn("function bekiuz:osm/", build)
             self.assertGreater(report["tiles"][0]["commands"], 0)
+            self.assertEqual(report["tiles"][0]["rendered_counts"]["areas"], 1)
+            generated = "\\n".join(p.read_text(encoding="utf-8") for p in (functions / "osm").glob("*.mcfunction"))
+            self.assertIn("minecraft:grass_block", generated)
             self.assertTrue(list((functions / "osm").glob("*.mcfunction")))
 
 
