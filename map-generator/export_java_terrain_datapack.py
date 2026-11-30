@@ -74,6 +74,36 @@ def tile_commands(tile: dict, pixels: np.ndarray, base_y: int = -64, top_y: int 
             col = end
 
 
+def select_contiguous_tiles(candidates: list[dict], max_tiles: int) -> list[dict]:
+    """Select a connected cluster, starting with the best-covered tile."""
+    if max_tiles < 1:
+        raise ValueError("max_tiles must be positive.")
+    by_grid = {(int(t["tile_grid"]["x"]), int(t["tile_grid"]["y"])): t for t in candidates}
+    if not by_grid:
+        return []
+    seed = max(candidates, key=lambda item: float(item.get("valid_pixel_percent", 0)))
+    selected = [seed]
+    seen = {(int(seed["tile_grid"]["x"]), int(seed["tile_grid"]["y"]))}
+    frontier = [seed]
+    while frontier and len(selected) < max_tiles:
+        current = frontier.pop(0)
+        x, y = int(current["tile_grid"]["x"]), int(current["tile_grid"]["y"])
+        neighbors = []
+        for point in ((x-1,y),(x+1,y),(x,y-1),(x,y+1)):
+            tile = by_grid.get(point)
+            if tile is not None and point not in seen:
+                neighbors.append(tile)
+        neighbors.sort(key=lambda item: float(item.get("valid_pixel_percent", 0)), reverse=True)
+        for tile in neighbors:
+            point = (int(tile["tile_grid"]["x"]), int(tile["tile_grid"]["y"]))
+            seen.add(point)
+            selected.append(tile)
+            frontier.append(tile)
+            if len(selected) >= max_tiles:
+                break
+    return selected
+
+
 def export(tile_index_path: Path, heightmap_dir: Path, output_dir: Path,
            max_tiles: int = 1, commands_per_function: int = 10000, region_match: str | None = None) -> dict:
     index = json.loads(tile_index_path.read_text(encoding="utf-8"))
@@ -85,7 +115,7 @@ def export(tile_index_path: Path, heightmap_dir: Path, output_dir: Path,
     candidates = [tile for tile in tiles if region_match is None or re.search(region_match, str(tile.get("region", "")), re.IGNORECASE)]
     if not candidates:
         raise ValueError(f"No terrain tile matched region: {region_match}")
-    selected = sorted(candidates, key=lambda item: float(item.get("valid_pixel_percent", 0)), reverse=True)[:max_tiles]
+    selected = select_contiguous_tiles(candidates, max_tiles)
     functions = output_dir / "data" / NAMESPACE / "functions"
     functions.mkdir(parents=True, exist_ok=True)
     (output_dir / "pack.mcmeta").write_text(
