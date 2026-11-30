@@ -34,6 +34,14 @@ class JavaOSMDatapackTests(unittest.TestCase):
         self.assertTrue(pixels[1, 1])
         self.assertTrue(pixels[4, 4])
         self.assertFalse(pixels[5, 5])
+    def test_all_fourteen_regions_have_distinct_architecture_profiles(self):
+        regions = ["Karakalpakstan", "Xorazm", "Bukhara", "Navoiy", "Qashqadaryo", "Surxondaryo",
+                   "Jizzakh", "Samarqand", "Sirdaryo", "Tashkent Region", "Tashkent city",
+                   "Fergana", "Namangan", "Andijan"]
+        styles = [MODULE.architecture_style(region, {"id":region, "tags":{"building":"house"}})["style"]
+                  for region in regions]
+        self.assertEqual(len(styles), 14)
+        self.assertEqual(len(set(styles)), 14)
     def test_uzbek_architecture_profiles_are_region_specific(self):
         khorezm = MODULE.architecture_style("Xorazm", {"id":"way/1", "tags":{"building":"house"}})
         fergana = MODULE.architecture_style("Fergana", {"id":"way/2", "tags":{"building":"house"}})
