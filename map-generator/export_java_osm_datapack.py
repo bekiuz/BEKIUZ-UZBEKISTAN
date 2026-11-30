@@ -136,7 +136,8 @@ def export(objects_dir: Path, tile_index_path: Path, heightmap_dir: Path, output
         road, water, rail = _mask(width, height), _mask(width, height), _mask(width, height)
         building_fill, building_wall = _mask(width, height), _mask(width, height)
         poi_layers: dict[str, Image.Image] = {}
-        counts = {"roads": 0, "buildings": 0, "water": 0, "railways": 0, "poi": 0}
+        area_layers: dict[str, Image.Image] = {}
+        counts = {"roads": 0, "buildings": 0, "water": 0, "railways": 0, "poi": 0, "areas": 0}
 
         for feature in manifest.get("features", []):
             style = feature.get("minecraft") or {}
@@ -156,6 +157,11 @@ def export(objects_dir: Path, tile_index_path: Path, heightmap_dir: Path, output
             elif render_as == "railway":
                 draw_geometry(ImageDraw.Draw(rail), geom, fill=1, width=1)
                 counts["railways"] += 1
+            elif render_as == "area":
+                block = str(style.get("surface_block") or "minecraft:grass_block")
+                layer = area_layers.setdefault(block, _mask(width, height))
+                draw_geometry(ImageDraw.Draw(layer), geom, fill=1)
+                counts["areas"] += 1
             elif render_as == "poi":
                 block = str(style.get("marker_block") or "minecraft:stone")
                 layer = poi_layers.setdefault(block, _mask(width, height))
@@ -179,6 +185,10 @@ def export(objects_dir: Path, tile_index_path: Path, heightmap_dir: Path, output
             for z, x1, x2, y in row_runs(array, heights):
                 commands.append(f"fill {origin_x+x1} {y+1} {origin_z+z} {origin_x+x2} {y+1} {origin_z+z} {block}")
 
+        # Broad land-use and leisure polygons form the base layer; transport and
+        # building surfaces are placed above them afterwards.
+        for block, layer in area_layers.items():
+            add_surface(layer, block)
         add_surface(road, "minecraft:gray_concrete")
         add_surface(water, "minecraft:water")
         add_surface(rail, "minecraft:rail")
