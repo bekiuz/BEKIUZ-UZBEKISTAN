@@ -1,0 +1,33 @@
+# Java regional prototype
+
+The regional export workflow creates one connected 512×512-block sample tile for each of Uzbekistan's 14 ADM1 regions. The tiles share the same national coordinate grid.
+
+## Compatibility
+
+- Minecraft Java Edition 1.21.2 (datapack format 48)
+- Horizontal scale: 30 metres per block
+- Each tile covers approximately 15.36 × 15.36 km
+- Terrain source: Copernicus DEM GLO-90
+- Mapped features: © OpenStreetMap contributors, ODbL
+
+## Build and install
+
+1. Open the repository's **Actions** tab.
+2. Open **Build all-region Java datapack** and download the latest successful `bekiuz-uzbekistan-all-region-java-prototype` artifact.
+3. Extract the ZIP. The extracted folder must contain `pack.mcmeta`, `data/`, and `REGIONS_BUILD_REPORT.json`.
+4. Copy that folder into the `datapacks` directory of a new Java test world.
+5. Open the test world and run `/reload`.
+6. To build every regional sample, run `/function bekiuz:build`.
+
+For a smaller first test, open `REGIONS_BUILD_REPORT.json`, take one tile's filename from `terrain_tiles[].heightmap`, remove the `-heightmap.png` suffix, then run:
+
+- `/function bekiuz:tiles/<tile-stem>`
+- `/function bekiuz:osm/<tile-stem>`
+
+Back up the test world before running generated functions. Large builds can take time and may hit Minecraft's command-chain limit.
+
+## Scope and limitations
+
+This artifact is a regional proof-of-pipeline, not a complete Uzbekistan world. It currently places one representative connected tile per region (14 tiles total), not every terrain tile. Buildings are simplified footprints, mapped objects only are present, and the 30 m/block scale makes small structures coarse. The next stage is to expand tile coverage and move the full-country build toward a chunk/world-generation mod instead of one enormous command datapack.
+
+The generated report records region coverage, OSM feature counts, and source attribution.
