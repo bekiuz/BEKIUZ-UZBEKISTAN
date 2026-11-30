@@ -141,23 +141,24 @@ def convert(osm_path: Path, boundary_path: Path, tile_index_path: Path, output_d
     if not regions or not tiles:
         raise ValueError("Administrative regions and heightmap tiles are required.")
 
-    region_runtime = []
-    for region in regions:
-        region_tiles = [tile for tile in tiles if tile["region_code"] == region["code"]]
-        tile_geometries = [
-            box(tile["bounds_m"]["west"], tile["bounds_m"]["south"],
-                tile["bounds_m"]["east"], tile["bounds_m"]["north"])
-            for tile in region_tiles
-        ]
-        region_runtime.append({
-            "region": region,
-            "prepared_geometry": prep(region["geometry"]),
-            "tiles": region_tiles,
-            "tile_geometries": tile_geometries,
-            "tile_tree": STRtree(tile_geometries) if tile_geometries else None,
-        })
+    # Index every terrain tile once across the whole country. The previous implementation
+    # queried 14 separate region trees for every OSM feature, which made the national
+    # conversion unnecessarily expensive.
+    region_by_code = {region["code"]: region for region in regions}
+    prepared_regions = {code: prep(region["geometry"]) for code, region in region_by_code.items()}
+    tile_geometries = [
+        box(tile["bounds_m"]["west"], tile["bounds_m"]["south"],
+            tile["bounds_m"]["east"], tile["bounds_m"]["north"])
+        for tile in tiles
+    ]
+    tile_tree = STRtree(tile_geometries)
     tile_features = defaultdict(list)
+    processed = 0
+    mapped = 0
+    transformer = regions[0]["transformer"]
+
     for feature in osm.get("features", []):
+        processed += 1
         if not feature.get("geometry"):
             continue
         try:
@@ -174,34 +175,39 @@ def convert(osm_path: Path, boundary_path: Path, tile_index_path: Path, output_d
         kind = category(tags)
 
         try:
-            projected = transform_geometry(regions[0]["transformer"].transform, geom_wgs)
+            projected = transform_geometry(transformer.transform, geom_wgs)
         except Exception:
             continue
-        for runtime in region_runtime:
-            region = runtime["region"]
-            tree = runtime["tile_tree"]
-            if tree is None or not runtime["prepared_geometry"].intersects(projected):
+
+        # Query the national tile index once, then clip only against the tile's own ADM1.
+        for candidate_index in tile_tree.query(projected):
+            tile_index = int(candidate_index)
+            tile = tiles[tile_index]
+            region = region_by_code.get(tile["region_code"])
+            if region is None or not prepared_regions[tile["region_code"]].intersects(projected):
                 continue
-            for tile_index in tree.query(projected):
-                tile_index = int(tile_index)
-                tile = runtime["tiles"][tile_index]
-                tile_bounds = runtime["tile_geometries"][tile_index]
-                bounds = tile["bounds_m"]
-                clipped = projected.intersection(tile_bounds).intersection(region["geometry"])
-                if clipped.is_empty:
-                    continue
-                local = block_geometry(clipped, bounds["west"], bounds["north"], float(tile["meters_per_block"]))
-                tile_features[tile["file"]].append({
-                    "id": stable_id,
-                    "category": kind,
-                    "name": str(tags.get("name") or ""),
-                    "tags": tags,
-                    "minecraft": minecraft_style(tags, kind),
-                    "geometry_type": local.geom_type,
-                    "coordinates": mapping(local).get("coordinates"),
-                    "heightmap_tile": tile["file"],
-                    "region_code": region["code"],
-                })
+            bounds = tile["bounds_m"]
+            clipped = projected.intersection(tile_geometries[tile_index]).intersection(region["geometry"])
+            if clipped.is_empty:
+                continue
+            local = block_geometry(clipped, bounds["west"], bounds["north"], float(tile["meters_per_block"]))
+            tile_features[tile["file"]].append({
+                "id": stable_id,
+                "category": kind,
+                "name": str(tags.get("name") or ""),
+                "tags": tags,
+                "minecraft": minecraft_style(tags, kind),
+                "geometry_type": local.geom_type,
+                "coordinates": mapping(local).get("coordinates"),
+                "heightmap_tile": tile["file"],
+                "region_code": region["code"],
+            })
+            mapped += 1
+
+        if processed % 50000 == 0:
+            print(f"OSM progress: processed={processed:,}, tile_feature_placements={mapped:,}", flush=True)
+
+    print(f"OSM conversion complete: processed={processed:,}, tile_feature_placements={mapped:,}", flush=True)
 
     output_dir.mkdir(parents=True, exist_ok=True)
     tile_files = []
