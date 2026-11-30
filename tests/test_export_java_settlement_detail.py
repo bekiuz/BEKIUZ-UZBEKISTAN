@@ -6,7 +6,15 @@ from pathlib import Path
 from PIL import Image
 import numpy as np
 
-from export_java_settlement_detail import choose_window, render_manifest, build
+import importlib.util
+
+SCRIPT = Path(__file__).resolve().parents[1] / "map-generator" / "export_java_settlement_detail.py"
+SPEC = importlib.util.spec_from_file_location("settlement_detail_export", SCRIPT)
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+choose_window = MODULE.choose_window
+render_manifest = MODULE.render_manifest
+build = MODULE.build
 
 
 class SettlementDetailTests(unittest.TestCase):
