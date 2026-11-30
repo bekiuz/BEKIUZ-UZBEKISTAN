@@ -6,7 +6,7 @@ on:
       objects_run_id:
         description: "Successful OSM-to-Minecraft workflow run ID"
         required: true
-        default: "46283942858"
+        default: "46283653846"
         type: string
       terrain_run_id:
         description: "Successful terrain heightmap workflow run ID"
@@ -21,9 +21,15 @@ on:
   workflow_run:
     workflows: ["Map OSM objects to Minecraft tiles"]
     types: [completed]
+  push:
+    branches: [main]
+    paths:
+      - "map-generator/export_java_regional_datapack.py"
+      - ".github/workflows/regional-java-datapack.yml"
+      - "tests/test_export_java_regional_datapack.py"
 
 env:
-  OBJECTS_RUN_ID: ${{ github.event.workflow_run.id || inputs.objects_run_id || '46283942858' }}
+  OBJECTS_RUN_ID: ${{ github.event.workflow_run.id || inputs.objects_run_id || '46283653846' }}
   TERRAIN_RUN_ID: ${{ inputs.terrain_run_id || '46280344129' }}
   MAX_TILES_PER_REGION: ${{ inputs.max_tiles_per_region || '1' }}
 
