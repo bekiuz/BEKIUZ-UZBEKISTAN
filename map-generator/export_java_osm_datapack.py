@@ -100,11 +100,15 @@ ARCHITECTURE_PROFILES = [
     (r"buxoro|bukhara", {"style":"bukhara-brick", "wall":"minecraft:bricks", "roof":"minecraft:smooth_sandstone", "edge":"minecraft:blue_terracotta", "height":5}),
     (r"samarqand|samarkand", {"style":"samarkand-glazed", "wall":"minecraft:bricks", "roof":"minecraft:cut_sandstone", "edge":"minecraft:blue_terracotta", "height":6}),
     (r"toshkent shahri|tashkent city", {"style":"tashkent-urban", "wall":"minecraft:stone_bricks", "roof":"minecraft:smooth_stone", "edge":"minecraft:light_gray_terracotta", "height":7}),
-    (r"toshkent|tashkent", {"style":"tashkent-mahalla", "wall":"minecraft:bricks", "roof":"minecraft:quartz", "edge":"minecraft:green_terracotta", "height":5}),
-    (r"farg|ferg|namangan|andijon|andijan", {"style":"fergana-courtyard", "wall":"minecraft:bricks", "roof":"minecraft:calcite", "edge":"minecraft:green_terracotta", "height":5}),
-    (r"jizzax|jizzakh|sirdaryo|syrdarya", {"style":"syrdarya-adobe", "wall":"minecraft:mud_bricks", "roof":"minecraft:terracotta", "edge":"minecraft:cut_sandstone", "height":4}),
+    (r"toshkent region|tashkent region|toshkent viloyati", {"style":"tashkent-mahalla", "wall":"minecraft:bricks", "roof":"minecraft:quartz", "edge":"minecraft:green_terracotta", "height":5}),
+    (r"farg|ferg", {"style":"fergana-garden-courtyard", "wall":"minecraft:bricks", "roof":"minecraft:calcite", "edge":"minecraft:green_terracotta", "height":5}),
+    (r"namangan", {"style":"namangan-plaster", "wall":"minecraft:terracotta", "roof":"minecraft:smooth_sandstone", "edge":"minecraft:lime_terracotta", "height":5}),
+    (r"andijon|andijan", {"style":"andijan-brick-courtyard", "wall":"minecraft:bricks", "roof":"minecraft:quartz", "edge":"minecraft:yellow_terracotta", "height":5}),
+    (r"jizzax|jizzakh", {"style":"jizzakh-adobe", "wall":"minecraft:mud_bricks", "roof":"minecraft:sandstone", "edge":"minecraft:orange_terracotta", "height":4}),
+    (r"sirdaryo|syrdarya", {"style":"syrdarya-riverland", "wall":"minecraft:bricks", "roof":"minecraft:cut_sandstone", "edge":"minecraft:orange_terracotta", "height":4}),
     (r"navoiy|navoi", {"style":"navoi-desert", "wall":"minecraft:packed_mud", "roof":"minecraft:sandstone", "edge":"minecraft:orange_terracotta", "height":4}),
-    (r"qashqa|kashka|surxon|surkhan", {"style":"southern-adobe", "wall":"minecraft:mud_bricks", "roof":"minecraft:red_sandstone", "edge":"minecraft:brown_terracotta", "height":5}),
+    (r"qashqa|kashka", {"style":"qashqadaryo-southern-courtyard", "wall":"minecraft:mud_bricks", "roof":"minecraft:red_sandstone", "edge":"minecraft:brown_terracotta", "height":5}),
+    (r"surxon|surkhan", {"style":"surkhandaryo-mountain-adobe", "wall":"minecraft:packed_mud", "roof":"minecraft:terracotta", "edge":"minecraft:red_terracotta", "height":5}),
 ]
 
 def architecture_style(region_name: str, feature: dict) -> dict:
