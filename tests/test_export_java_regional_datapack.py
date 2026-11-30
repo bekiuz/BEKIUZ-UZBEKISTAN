@@ -17,6 +17,17 @@ SPEC.loader.exec_module(MODULE)
 
 
 class RegionalJavaDatapackTests(unittest.TestCase):
+    def test_selects_feature_rich_connected_tiles(self):
+        tiles = [
+            {"file": "low.png", "tile_grid": {"x": 0, "y": 0}, "valid_pixel_percent": 100},
+            {"file": "dense.png", "tile_grid": {"x": 1, "y": 0}, "valid_pixel_percent": 90},
+            {"file": "nearby.png", "tile_grid": {"x": 2, "y": 0}, "valid_pixel_percent": 90},
+        ]
+        selected = MODULE.select_feature_rich_tiles(
+            tiles, {"low.png": 2, "dense.png": 500, "nearby.png": 250}, 2,
+        )
+        self.assertEqual([tile["file"] for tile in selected], ["dense.png", "nearby.png"])
+
     def test_build_merges_terrain_and_osm_functions(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
