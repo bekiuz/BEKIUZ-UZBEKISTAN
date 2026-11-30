@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 SCRIPT = Path(__file__).resolve().parents[1] / "map-generator" / "export_java_osm_datapack.py"
 SPEC = importlib.util.spec_from_file_location("java_osm_export", SCRIPT)
