@@ -92,6 +92,46 @@ def _mask(width: int, height: int) -> Image.Image:
     return Image.new("1", (width, height), 0)
 
 
+ARCHITECTURE_PROFILES = [
+    (r"karakalpak|qoraqal", {"style":"aral-adobe", "wall":"minecraft:packed_mud", "roof":"minecraft:cut_sandstone", "edge":"minecraft:terracotta", "height":4}),
+    (r"xorazm|khorezm", {"style":"khorezm-courtyard", "wall":"minecraft:mud_bricks", "roof":"minecraft:red_terracotta", "edge":"minecraft:cyan_terracotta", "height":5}),
+    (r"buxoro|bukhara", {"style":"bukhara-brick", "wall":"minecraft:bricks", "roof":"minecraft:smooth_sandstone", "edge":"minecraft:blue_terracotta", "height":5}),
+    (r"samarqand|samarkand", {"style":"samarkand-glazed", "wall":"minecraft:bricks", "roof":"minecraft:cut_sandstone", "edge":"minecraft:blue_terracotta", "height":6}),
+    (r"toshkent shahri|tashkent city", {"style":"tashkent-urban", "wall":"minecraft:stone_bricks", "roof":"minecraft:smooth_stone", "edge":"minecraft:light_gray_terracotta", "height":7}),
+    (r"toshkent|tashkent", {"style":"tashkent-mahalla", "wall":"minecraft:bricks", "roof":"minecraft:quartz", "edge":"minecraft:green_terracotta", "height":5}),
+    (r"farg|ferg|namangan|andijon|andijan", {"style":"fergana-courtyard", "wall":"minecraft:bricks", "roof":"minecraft:calcite", "edge":"minecraft:green_terracotta", "height":5}),
+    (r"jizzax|jizzakh|sirdaryo|syrdarya", {"style":"syrdarya-adobe", "wall":"minecraft:mud_bricks", "roof":"minecraft:terracotta", "edge":"minecraft:cut_sandstone", "height":4}),
+    (r"navoiy|navoi", {"style":"navoi-desert", "wall":"minecraft:packed_mud", "roof":"minecraft:sandstone", "edge":"minecraft:orange_terracotta", "height":4}),
+    (r"qashqa|kashka|surxon|surkhan", {"style":"southern-adobe", "wall":"minecraft:mud_bricks", "roof":"minecraft:red_sandstone", "edge":"minecraft:brown_terracotta", "height":5}),
+]
+
+def architecture_style(region_name: str, feature: dict) -> dict:
+    """Return a stable, region-aware Uzbek vernacular building palette."""
+    import hashlib
+    region = str(region_name).casefold()
+    profile = next((style for pattern, style in ARCHITECTURE_PROFILES if re.search(pattern, region, re.IGNORECASE)),
+                   {"style":"uzbek-courtyard", "wall":"minecraft:bricks", "roof":"minecraft:smooth_sandstone", "edge":"minecraft:terracotta", "height":5})
+    tags = feature.get("tags") or {}
+    building = str(tags.get("building") or "yes").casefold()
+    levels = tags.get("building:levels")
+    try:
+        height = max(3, min(12, int(float(levels)) * 3)) if levels else int(profile["height"])
+    except (TypeError, ValueError):
+        height = int(profile["height"])
+    if building in ("apartments", "hotel", "office", "commercial"):
+        height = max(height, 8)
+    elif building in ("garage", "shed", "hut", "barn", "farm_auxiliary"):
+        height = min(height, 4)
+    variants = {
+        "minecraft:mud_bricks": ("minecraft:mud_bricks", "minecraft:packed_mud"),
+        "minecraft:bricks": ("minecraft:bricks", "minecraft:terracotta"),
+        "minecraft:stone_bricks": ("minecraft:stone_bricks", "minecraft:calcite"),
+    }
+    options = variants.get(profile["wall"], (profile["wall"],))
+    identity = str(feature.get("id") or feature.get("name") or building)
+    pick = int(hashlib.sha1(identity.encode("utf-8")).hexdigest()[:2], 16) % len(options)
+    return {**profile, "wall": options[pick], "height": height}
+
 def export(objects_dir: Path, tile_index_path: Path, heightmap_dir: Path, output_dir: Path,
            region_match: str = "Toshkent|Tashkent", max_tiles: int = 1,
            commands_per_function: int = 8000, tile_file: str | None = None, tile_files: list[str] | None = None) -> dict:
@@ -134,7 +174,9 @@ def export(objects_dir: Path, tile_index_path: Path, heightmap_dir: Path, output
             for x in range(width):
                 heights[z, x] = surface_y(int(pixels[z, x]))
         road, water, rail = _mask(width, height), _mask(width, height), _mask(width, height)
-        building_fill, building_wall = _mask(width, height), _mask(width, height)
+        building_fill_layers: dict[tuple[str, int], Image.Image] = {}
+        building_wall_layers: dict[tuple[str, int], Image.Image] = {}
+        building_edge_layers: dict[tuple[str, int], Image.Image] = {}
         poi_layers: dict[str, Image.Image] = {}
         area_layers: dict[str, Image.Image] = {}
         counts = {"roads": 0, "buildings": 0, "water": 0, "railways": 0, "poi": 0, "areas": 0}
@@ -148,8 +190,16 @@ def export(objects_dir: Path, tile_index_path: Path, heightmap_dir: Path, output
                 draw_geometry(ImageDraw.Draw(target), geom, fill=1, width=max(1, int(style.get("width_blocks", 1))))
                 counts["roads"] += 1
             elif render_as == "building_footprint":
-                draw_geometry(ImageDraw.Draw(building_fill), geom, fill=1)
-                draw_geometry(ImageDraw.Draw(building_wall), geom, fill=0, outline=1, width=2)
+                architecture = architecture_style(str(tile.get("region", "")), feature)
+                wall_key = (str(architecture["wall"]), int(architecture["height"]))
+                roof_key = (str(architecture["roof"]), int(architecture["height"]))
+                edge_key = (str(architecture["edge"]), int(architecture["height"]))
+                roof_layer = building_fill_layers.setdefault(roof_key, _mask(width, height))
+                wall_layer = building_wall_layers.setdefault(wall_key, _mask(width, height))
+                edge_layer = building_edge_layers.setdefault(edge_key, _mask(width, height))
+                draw_geometry(ImageDraw.Draw(roof_layer), geom, fill=1)
+                draw_geometry(ImageDraw.Draw(wall_layer), geom, fill=0, outline=1, width=1)
+                draw_geometry(ImageDraw.Draw(edge_layer), geom, fill=0, outline=1, width=1)
                 counts["buildings"] += 1
             elif render_as == "water":
                 draw_geometry(ImageDraw.Draw(water), geom, fill=1, width=2)
@@ -193,12 +243,16 @@ def export(objects_dir: Path, tile_index_path: Path, heightmap_dir: Path, output
         add_surface(water, "minecraft:water")
         add_surface(rail, "minecraft:rail")
 
-        wall_array = np.asarray(building_wall, dtype=bool)
-        for z, x1, x2, y in row_runs(wall_array, heights):
-            commands.append(f"fill {origin_x+x1} {y+1} {origin_z+z} {origin_x+x2} {y+5} {origin_z+z} minecraft:bricks")
-        roof_array = np.asarray(building_fill, dtype=bool)
-        for z, x1, x2, y in row_runs(roof_array, heights):
-            commands.append(f"fill {origin_x+x1} {y+6} {origin_z+z} {origin_x+x2} {y+6} {origin_z+z} minecraft:brick_slab")
+        # Region-specific Uzbek house shells: earth/brick walls, flat roofs and parapet edges.
+        for (wall_block, wall_height), layer in building_wall_layers.items():
+            for z, x1, x2, y in row_runs(np.asarray(layer, dtype=bool), heights):
+                commands.append(f"fill {origin_x+x1} {y+1} {origin_z+z} {origin_x+x2} {y+wall_height} {origin_z+z} {wall_block}")
+        for (roof_block, wall_height), layer in building_fill_layers.items():
+            for z, x1, x2, y in row_runs(np.asarray(layer, dtype=bool), heights):
+                commands.append(f"fill {origin_x+x1} {y+wall_height+1} {origin_z+z} {origin_x+x2} {y+wall_height+1} {origin_z+z} {roof_block}")
+        for (edge_block, wall_height), layer in building_edge_layers.items():
+            for z, x1, x2, y in row_runs(np.asarray(layer, dtype=bool), heights):
+                commands.append(f"fill {origin_x+x1} {y+wall_height+2} {origin_z+z} {origin_x+x2} {y+wall_height+2} {origin_z+z} {edge_block}")
 
         for block, layer in poi_layers.items():
             for z, x1, x2, y in row_runs(np.asarray(layer, dtype=bool), heights):
@@ -239,8 +293,13 @@ def export(objects_dir: Path, tile_index_path: Path, heightmap_dir: Path, output
         "tiles": summaries,
         "osm_attribution": object_index.get("attribution", "© OpenStreetMap contributors"),
         "osm_license": object_index.get("license", "ODbL"),
+        "architecture": {
+            "style": "region-specific Uzbek vernacular palette",
+            "building_count": sum(item["rendered_counts"]["buildings"] for item in summaries),
+            "note": "Regional adobe/brick walls, flat-roof materials, contrasting parapet edges, and OSM building-level height where available."
+        },
         "limits": ["This is a representative city-area prototype, not a complete city or country build.",
-                   "Buildings are simplified footprints with low-poly block walls and roofs.",
+                   "At 30 metres per terrain block, doors, windows and courtyard details need a separate finer building-detail layer.",
                    "Only OSM-mapped objects are included; unmapped real-world objects will be absent."],
     }
     (output_dir / "OSM_BUILD_REPORT.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
