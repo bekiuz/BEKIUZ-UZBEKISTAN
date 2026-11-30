@@ -23,6 +23,32 @@ class JavaOSMDatapackTests(unittest.TestCase):
         tile = {"width_blocks": 512, "tile_grid": {"x": 2, "y": -1}}
         self.assertEqual(MODULE.world_origin(tile), (1024, 0))
 
+    def test_uzbek_architecture_profiles_are_region_specific(self):
+        khorezm = MODULE.architecture_style("Xorazm", {"id":"way/1", "tags":{"building":"house"}})
+        fergana = MODULE.architecture_style("Fergana", {"id":"way/2", "tags":{"building":"house"}})
+        tashkent = MODULE.architecture_style("Toshkent shahri", {"id":"way/3", "tags":{"building":"apartments"}})
+        self.assertEqual(khorezm["style"], "khorezm-courtyard")
+        self.assertEqual(khorezm["edge"], "minecraft:cyan_terracotta")
+        self.assertEqual(fergana["style"], "fergana-courtyard")
+        self.assertEqual(tashkent["style"], "tashkent-urban")
+        self.assertGreaterEqual(tashkent["height"], 8)
+
+    def test_building_export_uses_regional_walls_and_roof(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            objects, heights, pack = root / "objects", root / "heightmaps", root / "pack"
+            objects.mkdir(); heights.mkdir()
+            Image.fromarray(np.full((8, 8), 32768, dtype=np.uint16)).save(heights / "khorezm-heightmap.png")
+            tile = {"file":"khorezm-heightmap.png", "region":"Xorazm", "width_blocks":8, "height_blocks":8, "tile_grid":{"x":0,"y":0}}
+            index_path = root / "tile-index.json"
+            index_path.write_text(json.dumps({"tiles":[tile]}), encoding="utf-8")
+            (objects / "objects-index.json").write_text(json.dumps({"tiles":[{"heightmap_tile":tile["file"],"file":"objects.json","feature_count":1}]}), encoding="utf-8")
+            (objects / "objects.json").write_text(json.dumps({"features":[{"id":"way/77","category":"building","tags":{"building":"house"},"geometry_type":"Polygon","coordinates":[[[1,1],[5,1],[5,5],[1,5],[1,1]]],"minecraft":{"render_as":"building_footprint"}}]}), encoding="utf-8")
+            MODULE.export(objects, index_path, heights, pack, max_tiles=1)
+            generated = "\n".join(p.read_text(encoding="utf-8") for p in (pack / "data" / "bekiuz" / "functions" / "osm").glob("*.mcfunction"))
+            self.assertIn("minecraft:mud_bricks", generated)
+            self.assertIn("minecraft:red_terracotta", generated)
+            self.assertIn("minecraft:cyan_terracotta", generated)
     def test_export_adds_city_objects_to_existing_build_function(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
