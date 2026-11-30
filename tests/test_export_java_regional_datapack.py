@@ -49,8 +49,10 @@ class RegionalJavaDatapackTests(unittest.TestCase):
             }
             Image.fromarray(np.full((8, 8), 32768, dtype=np.uint16)).save(heights / tile["file"])
             index_path = root / "tile-index.json"
-            index_path.write_text(json.dumps({"tiles": [tile]}), encoding="utf-8")
+            index_path.write_text(json.dumps({"tiles": [tile], "attribution": "Copernicus test attribution"}), encoding="utf-8")
             (objects / "objects-index.json").write_text(json.dumps({
+                "attribution": "© OpenStreetMap contributors",
+                "license": "ODbL",
                 "tiles": [{
                     "heightmap_tile": tile["file"],
                     "file": "uz-t-test-objects.json",
@@ -77,6 +79,9 @@ class RegionalJavaDatapackTests(unittest.TestCase):
             report = MODULE.build(index_path, heights, objects, output, max_tiles_per_region=1)
             build = (output / "data" / "bekiuz" / "functions" / "build.mcfunction").read_text()
             self.assertEqual(report["region_count"], 1)
+            self.assertEqual(report["terrain_attribution"], "Copernicus test attribution")
+            self.assertEqual(report["osm_attribution"], "© OpenStreetMap contributors")
+            self.assertEqual(report["osm_license"], "ODbL")
             self.assertIn("function bekiuz:tiles/", build)
             self.assertIn("function bekiuz:osm/", build)
             self.assertTrue((output / "pack.mcmeta").is_file())
