@@ -79,9 +79,11 @@ def house_commands(profile: dict) -> list[str]:
         _fill(-1, 1, 0, 1, 1, 0, "minecraft:water"),
         _fill(-5, 0, -2, -4, 0, 1, "minecraft:grass_block"),
         _fill(4, 0, -2, 5, 0, 1, "minecraft:grass_block"),
-        # Simple interior floor and ceiling beams make the rooms readable.
-        _fill(-6, 1, -6, 6, 1, 6, "minecraft:oak_planks"),
-        _fill(-6, 5, -6, 6, 5, -4, roof),
+        # Raised timber floors only in the rooms; the central courtyard stays open.
+        _fill(-6, 1, -6, 6, 1, -4, wood),
+        _fill(-6, 1, 4, 6, 1, 6, wood),
+        _fill(-6, 1, -3, -4, 1, 3, wood),
+        _fill(4, 1, -3, 6, 1, 3, wood),
     ]
     return c
 
