@@ -58,3 +58,13 @@ To inspect them in Java Edition, stand on a flat open area and run:
 
 The gallery is separate from the national terrain build and is not automatically placed over OSM building footprints. The national map is still 30 metres per block, so connecting full-size house models to each real building requires a later high-resolution settlement layer.
 
+
+## Zoomed settlement detail previews
+
+The regional build also creates an optional local-scale settlement preview for each region with mapped buildings. It selects the densest available 64×64-block neighbourhood from that region's OSM tile manifests and redraws the mapped roads, water and building footprints at 3 metres per Minecraft block. This is a separate zoomed preview, not an enlargement of the full national terrain.
+
+After installing the regional datapack, run:
+
+`/function bekiuz:settlements/build`
+
+The generated report is `SETTLEMENT_DETAIL_REPORT.json`. It lists which regions had enough mapped building data, the selected source tile and feature counts. The preview uses a flat display base and simplified brick/sandstone shells; it does not yet reproduce detailed terrain, individual doors/windows, or every real building. OSM coverage varies by location, so a missing building in the preview does not mean it does not exist in real life.
