@@ -47,3 +47,14 @@ Mapped building levels and building types influence the generated height. Polygo
 This artifact is a regional proof-of-pipeline, not a complete Uzbekistan world. It currently places one representative connected tile per region (14 tiles total), not every terrain tile. Buildings are simplified footprints, mapped objects only are present, and the 30 m/block scale makes small structures coarse. The next stage is to expand tile coverage and move the full-country build toward a chunk/world-generation mod instead of one enormous command datapack.
 
 The generated report records region coverage, OSM feature counts, and source attribution.
+
+## 14 regional Uzbek house models
+
+The regional datapack also includes 14 optional, locally scaled courtyard-house templates, one for each administrative region. They include an entrance gate, doors, glazed windows, an ayvon with columns, a flat roof with a parapet, and an open central courtyard with a small water feature. Their wall, roof, accent and glazing palettes differ by region.
+
+To inspect them in Java Edition, stand on a flat open area and run:
+
+`/function bekiuz:houses/gallery`
+
+The gallery is separate from the national terrain build and is not automatically placed over OSM building footprints. The national map is still 30 metres per block, so connecting full-size house models to each real building requires a later high-resolution settlement layer.
+
