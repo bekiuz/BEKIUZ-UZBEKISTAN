@@ -42,8 +42,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: bekiuz-all-region-java-datapack-${{ github.ref }}
-  cancel-in-progress: false
+  group: bekiuz-all-region-java-datapack-v2-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   export-regions:
