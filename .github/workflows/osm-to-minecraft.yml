@@ -18,9 +18,16 @@ on:
       - "Rebuild Minecraft terrain tiles from verified DEM"
       - "Import Uzbekistan OpenStreetMap data"
     types: [completed]
+  push:
+    branches: [main]
+    paths:
+      - "map-generator/map_osm_to_minecraft.py"
+      - ".github/workflows/osm-to-minecraft.yml"
+      - "tests/test_map_osm_to_minecraft.py"
+      - "config/world.json"
 
 env:
-  OSM_RUN_ID: ${{ github.event.workflow_run.name == 'Import Uzbekistan OpenStreetMap data' && github.event.workflow_run.id || inputs.osm_run_id || '46279933863' }}
+  OSM_RUN_ID: ${{ github.event.workflow_run.name == 'Import Uzbekistan OpenStreetMap data' && github.event.workflow_run.id || inputs.osm_run_id || '46283649896' }}
   TERRAIN_RUN_ID: ${{ github.event.workflow_run.name == 'Rebuild Minecraft terrain tiles from verified DEM' && github.event.workflow_run.id || inputs.terrain_run_id || '46280344129' }}
 
 concurrency:
