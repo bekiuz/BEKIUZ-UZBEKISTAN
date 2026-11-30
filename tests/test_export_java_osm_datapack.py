@@ -48,7 +48,7 @@ class JavaOSMDatapackTests(unittest.TestCase):
         tashkent = MODULE.architecture_style("Toshkent shahri", {"id":"way/3", "tags":{"building":"apartments"}})
         self.assertEqual(khorezm["style"], "khorezm-courtyard")
         self.assertEqual(khorezm["edge"], "minecraft:cyan_terracotta")
-        self.assertEqual(fergana["style"], "fergana-courtyard")
+        self.assertEqual(fergana["style"], "fergana-garden-courtyard")
         self.assertEqual(tashkent["style"], "tashkent-urban")
         self.assertGreaterEqual(tashkent["height"], 8)
 
