@@ -56,11 +56,18 @@ class JavaOSMDatapackTests(unittest.TestCase):
             functions.mkdir(parents=True)
             (functions / "build.mcfunction").write_text("function bekiuz:tiles/terrain\n", encoding="utf-8")
             report = MODULE.export(objects, index_path, heights, pack, max_tiles=1, tile_file="toshkent-heightmap.png")
-            build = (functions / "build.mcfunction").read_text(encoding="utf-8")
+            build_path = functions / "build.mcfunction"
+            build = build_path.read_text(encoding="utf-8")
             self.assertIn("function bekiuz:tiles/terrain", build)
             self.assertIn("function bekiuz:osm/", build)
             self.assertGreater(report["tiles"][0]["commands"], 0)
             self.assertTrue(list((functions / "osm").glob("*.mcfunction")))
+
+            # Re-running the same export must not duplicate function calls.
+            MODULE.export(objects, index_path, heights, pack, max_tiles=1, tile_file="toshkent-heightmap.png")
+            rerun_build = build_path.read_text(encoding="utf-8")
+            self.assertEqual(rerun_build, build)
+            self.assertEqual(rerun_build.count("function bekiuz:osm/"), 1)
 
 
 if __name__ == "__main__":
