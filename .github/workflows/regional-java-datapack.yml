@@ -16,7 +16,7 @@ on:
       max_tiles_per_region:
         description: "Connected sample tiles per administrative region"
         required: true
-        default: "1"
+        default: "4"
         type: string
   workflow_run:
     workflows: ["Map OSM objects to Minecraft tiles"]
@@ -35,7 +35,7 @@ on:
 env:
   OBJECTS_RUN_ID: ${{ github.event.workflow_run.id || inputs.objects_run_id || '46283653846' }}
   TERRAIN_RUN_ID: ${{ inputs.terrain_run_id || '46280344129' }}
-  MAX_TILES_PER_REGION: ${{ inputs.max_tiles_per_region || '1' }}
+  MAX_TILES_PER_REGION: ${{ inputs.max_tiles_per_region || '4' }}
 
 permissions:
   actions: read
