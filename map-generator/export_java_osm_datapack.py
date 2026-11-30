@@ -252,7 +252,7 @@ def export(objects_dir: Path, tile_index_path: Path, heightmap_dir: Path, output
                 commands.append(f"fill {origin_x+x1} {y+wall_height+1} {origin_z+z} {origin_x+x2} {y+wall_height+1} {origin_z+z} {roof_block}")
         for (edge_block, wall_height), layer in building_edge_layers.items():
             for z, x1, x2, y in row_runs(np.asarray(layer, dtype=bool), heights):
-                commands.append(f"fill {origin_x+x1} {y+wall_height+2} {origin_z+z} {origin_x+x2} {y+wall_height+2} {origin_z+z} {edge_block}")
+                commands.append(f"fill {origin_x+x1} {y+wall_height+2} {origin_z+z} {origin_x+x2} {y+wall_height+1} {origin_z+z} {edge_block}")
 
         for block, layer in poi_layers.items():
             for z, x1, x2, y in row_runs(np.asarray(layer, dtype=bool), heights):
