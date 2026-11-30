@@ -66,7 +66,9 @@ def draw_geometry(draw: ImageDraw.ImageDraw, geometry: dict, fill=1, outline=Non
             for hole in coords[1:]:
                 ring = list(_coords(hole))
                 if len(ring) >= 3:
-                    draw.polygon(ring, fill=0, outline=0)
+                    draw.polygon(ring, fill=0, outline=outline if outline is not None else 0)
+                    if width > 1 and outline is not None:
+                        draw.line(ring + [ring[0]], fill=outline, width=width, joint="curve")
     elif kind == "MultiPolygon":
         for polygon in coords:
             draw_geometry(draw, {"type": "Polygon", "coordinates": polygon}, fill, outline, width)
