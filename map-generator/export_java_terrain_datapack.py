@@ -75,13 +75,28 @@ def tile_commands(tile: dict, pixels: np.ndarray, base_y: int = -64, top_y: int 
 
 
 def select_contiguous_tiles(candidates: list[dict], max_tiles: int) -> list[dict]:
-    """Select a connected cluster, starting with the best-covered tile."""
+    """Choose up to max_tiles from the largest connected tile component."""
     if max_tiles < 1:
         raise ValueError("max_tiles must be positive.")
     by_grid = {(int(t["tile_grid"]["x"]), int(t["tile_grid"]["y"])): t for t in candidates}
-    if not by_grid:
-        return []
-    seed = max(candidates, key=lambda item: float(item.get("valid_pixel_percent", 0)))
+    remaining = set(by_grid)
+    components = []
+    while remaining:
+        origin = next(iter(remaining))
+        stack = [origin]
+        component = []
+        remaining.remove(origin)
+        while stack:
+            point = stack.pop()
+            component.append(by_grid[point])
+            x, y = point
+            for neighbor in ((x-1,y),(x+1,y),(x,y-1),(x,y+1)):
+                if neighbor in remaining:
+                    remaining.remove(neighbor)
+                    stack.append(neighbor)
+        components.append(component)
+    component = max(components, key=lambda items: (len(items), max(float(t.get("valid_pixel_percent", 0)) for t in items)))
+    seed = max(component, key=lambda item: float(item.get("valid_pixel_percent", 0)))
     selected = [seed]
     seen = {(int(seed["tile_grid"]["x"]), int(seed["tile_grid"]["y"]))}
     frontier = [seed]
@@ -91,7 +106,7 @@ def select_contiguous_tiles(candidates: list[dict], max_tiles: int) -> list[dict
         neighbors = []
         for point in ((x-1,y),(x+1,y),(x,y-1),(x,y+1)):
             tile = by_grid.get(point)
-            if tile is not None and point not in seen:
+            if tile is not None and tile in component and point not in seen:
                 neighbors.append(tile)
         neighbors.sort(key=lambda item: float(item.get("valid_pixel_percent", 0)), reverse=True)
         for tile in neighbors:
@@ -102,7 +117,6 @@ def select_contiguous_tiles(candidates: list[dict], max_tiles: int) -> list[dict
             if len(selected) >= max_tiles:
                 break
     return selected
-
 
 def export(tile_index_path: Path, heightmap_dir: Path, output_dir: Path,
            max_tiles: int = 1, commands_per_function: int = 10000, region_match: str | None = None) -> dict:
