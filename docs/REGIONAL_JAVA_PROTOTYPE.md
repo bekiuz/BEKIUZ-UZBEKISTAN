@@ -34,9 +34,9 @@ The Java exporter now assigns different vernacular material palettes by administ
 - Khorezm: mud-brick walls with red roofs and turquoise parapet accents
 - Bukhara: fired-brick walls, pale sandstone roofs and blue accents
 - Samarkand: brick walls, cut-sandstone roofs and blue accents
-- Fergana Valley (Fergana, Namangan and Andijan): brick/plaster palette with green accents
+- Fergana, Namangan and Andijan: three separate courtyard-house palettes
 - Tashkent city: more urban stone-brick and smooth-stone palette; Tashkent Region uses a separate mahalla palette
-- Navoi, Jizzakh, Syrdarya, Kashkadarya and Surkhandarya: region-specific adobe, sandstone and terracotta palettes
+- Navoi, Jizzakh, Syrdarya, Kashkadarya and Surkhandarya: five separate desert, riverland and southern adobe palettes
 
 Mapped building levels and building types influence the generated height. Polygon holes are preserved as open courtyards when the source mapping includes them. The style choice is deterministic, so the same building keeps its palette between builds.
 
