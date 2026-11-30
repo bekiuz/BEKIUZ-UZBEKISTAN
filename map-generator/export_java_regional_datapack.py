@@ -17,12 +17,76 @@ def slug(value: str) -> str:
     return re.sub(r"[^a-z0-9-]+", "-", value.lower()).strip("-") or "region"
 
 
+def select_feature_rich_tiles(candidates: list[dict], feature_counts: dict[str, int],
+                              max_tiles: int) -> list[dict]:
+    """Select a connected tile cluster anchored on the densest mapped area."""
+    if max_tiles < 1:
+        raise ValueError("max_tiles must be positive")
+    by_grid = {
+        (int(tile["tile_grid"]["x"]), int(tile["tile_grid"]["y"])): tile
+        for tile in candidates
+    }
+    remaining = set(by_grid)
+    components = []
+    while remaining:
+        origin = next(iter(remaining))
+        stack = [origin]
+        remaining.remove(origin)
+        component = []
+        while stack:
+            point = stack.pop()
+            component.append(by_grid[point])
+            x, y = point
+            for neighbor in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                if neighbor in remaining:
+                    remaining.remove(neighbor)
+                    stack.append(neighbor)
+        components.append(component)
+
+    def count(tile: dict) -> int:
+        return int(feature_counts.get(tile["file"], 0))
+
+    component = max(
+        components,
+        key=lambda group: (sum(count(tile) for tile in group), len(group)),
+    )
+    seed = max(
+        component,
+        key=lambda tile: (count(tile), float(tile.get("valid_pixel_percent", 0))),
+    )
+    selected = [seed]
+    seen = {(int(seed["tile_grid"]["x"]), int(seed["tile_grid"]["y"]))}
+    frontier = [seed]
+    while frontier and len(selected) < max_tiles:
+        current = frontier.pop(0)
+        x, y = int(current["tile_grid"]["x"]), int(current["tile_grid"]["y"])
+        neighbors = []
+        for point in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+            tile = by_grid.get(point)
+            if tile is not None and tile not in selected and point not in seen:
+                neighbors.append(tile)
+        neighbors.sort(key=lambda tile: count(tile), reverse=True)
+        for tile in neighbors:
+            point = (int(tile["tile_grid"]["x"]), int(tile["tile_grid"]["y"]))
+            seen.add(point)
+            selected.append(tile)
+            frontier.append(tile)
+            if len(selected) >= max_tiles:
+                break
+    return selected
+
+
 def build(tile_index_path: Path, heightmap_dir: Path, objects_dir: Path,
           output_dir: Path, max_tiles_per_region: int = 1) -> dict:
     index = json.loads(tile_index_path.read_text(encoding="utf-8"))
     regions = {}
     for tile in index.get("tiles", []):
         regions.setdefault(tile["region_code"], tile["region"])
+    object_index = json.loads((objects_dir / "objects-index.json").read_text(encoding="utf-8"))
+    feature_counts = {
+        item["heightmap_tile"]: int(item.get("feature_count", 0))
+        for item in object_index.get("tiles", [])
+    }
     if not regions:
         raise ValueError("Terrain tile index has no regions.")
 
@@ -39,11 +103,16 @@ def build(tile_index_path: Path, heightmap_dir: Path, objects_dir: Path,
         for region_code, region_name in sorted(regions.items(), key=lambda item: item[1].casefold()):
             region_dir = staging / slug(region_code)
             match = "^" + re.escape(region_name) + "$"
+            region_tiles = [tile for tile in index.get("tiles", []) if tile["region_code"] == region_code]
+            selected_tiles = select_feature_rich_tiles(
+                region_tiles, feature_counts, max_tiles_per_region,
+            )
+            selected_files = [tile["file"] for tile in selected_tiles]
             terrain = export_terrain(
                 tile_index_path, heightmap_dir, region_dir,
                 max_tiles=max_tiles_per_region, region_match=match,
+                tile_files=selected_files,
             )
-            selected_files = [item["heightmap"] for item in terrain["tiles"]]
             osm = export_osm(
                 objects_dir, tile_index_path, heightmap_dir, region_dir,
                 region_match=match, max_tiles=len(selected_files),
