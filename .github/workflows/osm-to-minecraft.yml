@@ -31,8 +31,8 @@ env:
   TERRAIN_RUN_ID: ${{ github.event.workflow_run.name == 'Rebuild Minecraft terrain tiles from verified DEM' && github.event.workflow_run.id || inputs.terrain_run_id || '46280344129' }}
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+  group: bekiuz-map-objects-optimized-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   actions: read
