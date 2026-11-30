@@ -11,6 +11,7 @@ from pathlib import Path
 
 from export_java_terrain_datapack import export as export_terrain
 from export_java_osm_datapack import export as export_osm
+from export_uzbek_house_catalog import build as export_house_catalog
 
 
 def slug(value: str) -> str:
@@ -93,8 +94,9 @@ def build(tile_index_path: Path, heightmap_dir: Path, objects_dir: Path,
     output_dir.mkdir(parents=True, exist_ok=True)
     functions_dir = output_dir / "data" / "bekiuz" / "functions"
     functions_dir.mkdir(parents=True, exist_ok=True)
-    for name in ("parts", "tiles", "osm"):
+    for name in ("parts", "tiles", "osm", "houses"):
         shutil.rmtree(functions_dir / name, ignore_errors=True)
+    house_catalog = export_house_catalog(output_dir)
     master_calls = []
     region_reports = []
 
@@ -154,14 +156,20 @@ def build(tile_index_path: Path, heightmap_dir: Path, objects_dir: Path,
         "osm_attribution": object_index.get("attribution", "© OpenStreetMap contributors"),
         "osm_license": object_index.get("license", "ODbL"),
         "regions": region_reports,
+        "house_catalog": {
+            "template_count": house_catalog["region_house_templates"],
+            "gallery_function": house_catalog["gallery_function"],
+            "note": "Optional local-scale gallery; detailed house templates are separate from the 30 m/block national terrain layer."
+        },
         "how_to_run": [
+            "For 14 regional Uzbek house samples, stand on a flat area and run /function bekiuz:houses/gallery.",
             "Copy this datapack folder into a Java world save's datapacks directory.",
             "Open the world and run /reload.",
             "Back up the world, then run /function bekiuz:build.",
         ],
         "limits": [
             "This is a connected sample from each administrative region, not a complete national map.",
-            "Buildings are simplified footprints; only mapped OSM objects are included.",
+            "National-map building footprints remain simplified at 30 m/block; detailed house models are optional local-scale templates, not yet auto-fitted to each OSM footprint.",
             "Terrain is normalized to the Java world height range.",
         ],
     }
