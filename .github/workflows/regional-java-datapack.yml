@@ -51,6 +51,7 @@ jobs:
         run: |
           python -m unittest discover -s tests -p 'test_export_java_terrain_datapack.py' -v
           python -m unittest discover -s tests -p 'test_export_java_osm_datapack.py' -v
+          python -m unittest discover -s tests -p 'test_export_java_regional_datapack.py' -v
       - name: Download OSM tile manifests
         uses: actions/download-artifact@v4
         with:
