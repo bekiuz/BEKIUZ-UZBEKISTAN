@@ -25,8 +25,12 @@ on:
     branches: [main]
     paths:
       - "map-generator/export_java_regional_datapack.py"
+      - "map-generator/export_java_osm_datapack.py"
+      - "map-generator/export_java_terrain_datapack.py"
       - ".github/workflows/regional-java-datapack.yml"
       - "tests/test_export_java_regional_datapack.py"
+      - "tests/test_export_java_osm_datapack.py"
+      - "tests/test_export_java_terrain_datapack.py"
 
 env:
   OBJECTS_RUN_ID: ${{ github.event.workflow_run.id || inputs.objects_run_id || '46283653846' }}
