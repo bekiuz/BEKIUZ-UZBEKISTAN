@@ -55,7 +55,7 @@ class JavaOSMDatapackTests(unittest.TestCase):
             index_path.write_text(json.dumps({"tiles":[tile]}), encoding="utf-8")
             (objects / "objects-index.json").write_text(json.dumps({"tiles":[{"heightmap_tile":tile["file"],"file":"objects.json","feature_count":1}]}), encoding="utf-8")
             (objects / "objects.json").write_text(json.dumps({"features":[{"id":"way/77","category":"building","tags":{"building":"house"},"geometry_type":"Polygon","coordinates":[[[1,1],[5,1],[5,5],[1,5],[1,1]]],"minecraft":{"render_as":"building_footprint"}}]}), encoding="utf-8")
-            MODULE.export(objects, index_path, heights, pack, max_tiles=1)
+            MODULE.export(objects, index_path, heights, pack, region_match="Xorazm", max_tiles=1)
             generated = "\n".join(p.read_text(encoding="utf-8") for p in (pack / "data" / "bekiuz" / "functions" / "osm").glob("*.mcfunction"))
             self.assertIn("minecraft:mud_bricks", generated)
             self.assertIn("minecraft:red_terracotta", generated)
