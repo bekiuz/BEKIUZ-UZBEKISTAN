@@ -43,16 +43,24 @@ class RegionalJavaDatapackTests(unittest.TestCase):
                 "tiles": [{
                     "heightmap_tile": tile["file"],
                     "file": "uz-t-test-objects.json",
-                    "feature_count": 1,
+                    "feature_count": 2,
                 }]
             }), encoding="utf-8")
             (objects / "uz-t-test-objects.json").write_text(json.dumps({
-                "features": [{
-                    "category": "shop",
-                    "geometry_type": "Point",
-                    "coordinates": [4, 4],
-                    "minecraft": {"render_as": "poi", "marker_block": "minecraft:barrel"},
-                }]
+                "features": [
+                    {
+                        "category": "highway",
+                        "geometry_type": "LineString",
+                        "coordinates": [[1, 2], [6, 2]],
+                        "minecraft": {"render_as": "road", "width_blocks": 1},
+                    },
+                    {
+                        "category": "shop",
+                        "geometry_type": "Point",
+                        "coordinates": [4, 4],
+                        "minecraft": {"render_as": "poi", "marker_block": "minecraft:barrel"},
+                    },
+                ]
             }), encoding="utf-8")
 
             report = MODULE.build(index_path, heights, objects, output, max_tiles_per_region=1)
