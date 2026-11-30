@@ -23,6 +23,17 @@ class JavaOSMDatapackTests(unittest.TestCase):
         tile = {"width_blocks": 512, "tile_grid": {"x": 2, "y": -1}}
         self.assertEqual(MODULE.world_origin(tile), (1024, 0))
 
+    def test_building_polygon_holes_remain_open_as_courtyards(self):
+        mask = MODULE._mask(12, 12)
+        geometry = {"type":"Polygon", "coordinates":[
+            [[1,1],[10,1],[10,10],[1,10],[1,1]],
+            [[4,4],[7,4],[7,7],[4,7],[4,4]]
+        ]}
+        MODULE.draw_geometry(ImageDraw.Draw(mask), geometry, fill=0, outline=1, width=1)
+        pixels = np.asarray(mask, dtype=bool)
+        self.assertTrue(pixels[1, 1])
+        self.assertTrue(pixels[4, 4])
+        self.assertFalse(pixels[5, 5])
     def test_uzbek_architecture_profiles_are_region_specific(self):
         khorezm = MODULE.architecture_style("Xorazm", {"id":"way/1", "tags":{"building":"house"}})
         fergana = MODULE.architecture_style("Fergana", {"id":"way/2", "tags":{"building":"house"}})
