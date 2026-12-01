@@ -290,7 +290,12 @@ def export(objects_dir: Path, tile_index_path: Path, heightmap_dir: Path, output
 
     build_path = functions / "build.mcfunction"
     existing = build_path.read_text(encoding="utf-8").splitlines() if build_path.exists() else []
-    existing.extend(calls)
+    # Keep the build entrypoint stable when the same tile export is rerun.
+    # Preserve existing terrain calls and append each OSM function only once.
+    existing = list(dict.fromkeys(line for line in existing if line.strip()))
+    for call in calls:
+        if call not in existing:
+            existing.append(call)
     build_path.write_text("\n".join(existing) + "\n", encoding="utf-8")
     report = {
         "project": "BEKIUZ UZBEKISTAN",
