@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "bekiuz_anime",
+  "version": "${version}",
+  "name": "BEKIUZ Anime Characters",
+  "description": "Custom animated anime guest NPC framework for the BEKIUZ Uzbekistan world.",
+  "authors": ["BEKIUZ"],
+  "environment": "*",
+  "entrypoints": {
+    "main": ["uz.bekiuz.anime.BekiuzAnimeMod"],
+    "client": ["uz.bekiuz.anime.client.BekiuzAnimeClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.5",
+    "minecraft": "~1.21.2",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
