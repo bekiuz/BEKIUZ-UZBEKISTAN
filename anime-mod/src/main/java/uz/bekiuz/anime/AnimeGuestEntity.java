@@ -16,6 +16,7 @@ import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.mob.PathAwareEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.particle.ParticleTypes;
+import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
@@ -112,7 +113,7 @@ public class AnimeGuestEntity extends PathAwareEntity {
     }
 
     private void affectNearbyMonsters(ServerWorld world, double radius,
-                                      net.minecraft.entity.effect.StatusEffect effect,
+                                      RegistryEntry<net.minecraft.entity.effect.StatusEffect> effect,
                                       int duration, int amplifier) {
         world.getEntitiesByClass(HostileEntity.class, getBoundingBox().expand(radius),
             entity -> entity.isAlive()).forEach(entity ->
