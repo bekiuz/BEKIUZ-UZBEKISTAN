@@ -68,7 +68,7 @@ def npc_commands() -> list[str]:
     for name, profession, x, z in residents:
         nbt = (
             "{VillagerData:{type:\"minecraft:plains\","
-            f"profession:\"minecraft:{profession}\",level:2},"
+            f"profession:\"minecraft:{profession}\",level:2}},"
             f"CustomName:'{{\"text\":\"{name}\"}}',PersistenceRequired:1b}}"
         )
         commands.append(f"summon minecraft:villager ~{x} ~1 ~{z} {nbt}")
@@ -125,7 +125,7 @@ def anime_roster_commands() -> dict[str, list[str]]:
         for name, role, profession, x, z in characters:
             nbt = (
                 "{VillagerData:{type:\"minecraft:plains\","
-                f"profession:\"minecraft:{profession}\",level:2},"
+                f"profession:\"minecraft:{profession}\",level:2}},"
                 f"CustomName:'{{\"text\":\"{name}\"}}',"
                 f"Tags:[\"bekiuz_anime_guest\",\"anime_{role}\",\"series_{series}\"],"
                 "PersistenceRequired:1b,Silent:1b}"
