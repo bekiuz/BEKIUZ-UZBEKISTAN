@@ -49,6 +49,8 @@ class SettlementDetailTests(unittest.TestCase):
             self.assertEqual(result["detail_scale_m_per_block"], 3)
             self.assertEqual(result["rendered_counts"]["buildings"], 1)
             self.assertTrue((output / "data/bekiuz/functions/settlements/test.mcfunction").is_file())
+            local_fn = (output / "data/bekiuz/functions/settlements/test.mcfunction").read_text(encoding="utf-8")
+            self.assertIn("fill ~", local_fn)
 
     def test_build_exports_best_tile_per_region(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -71,6 +73,10 @@ class SettlementDetailTests(unittest.TestCase):
             self.assertEqual(report["settlement_count"], 1)
             self.assertEqual(report["region_count"], 1)
             self.assertTrue((output / "data/bekiuz/functions/settlements/build.mcfunction").is_file())
+            build_fn = (output / "data/bekiuz/functions/settlements/build.mcfunction").read_text(encoding="utf-8")
+            self.assertIn("execute positioned ~0 ~ ~0 run function", build_fn)
+            self.assertIn("execute positioned ~672 ~ ~0 run function", build_fn)
+            self.assertEqual(report["placement_layout"]["columns"], 4)
 
 
 if __name__ == "__main__":
