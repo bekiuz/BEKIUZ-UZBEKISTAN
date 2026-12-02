@@ -31,9 +31,9 @@ public class AnimeGuestEntity extends PathAwareEntity {
 
     public static DefaultAttributeContainer.Builder createAttributes() {
         return MobEntity.createMobAttributes()
-            .add(EntityAttributes.GENERIC_MAX_HEALTH, 28.0)
-            .add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.27)
-            .add(EntityAttributes.GENERIC_FOLLOW_RANGE, 24.0);
+            .add(EntityAttributes.MAX_HEALTH, 28.0)
+            .add(EntityAttributes.MOVEMENT_SPEED, 0.27)
+            .add(EntityAttributes.FOLLOW_RANGE, 24.0);
     }
 
     public AnimeProfiles.Profile getProfile() {
