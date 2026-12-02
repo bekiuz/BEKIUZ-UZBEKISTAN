@@ -46,7 +46,7 @@ public class BekiuzAnimeClient implements ClientModInitializer {
 
         @Override
         public Identifier getTexture(AnimeGuestEntity entity) {
-            return Identifier.ofVanilla("textures/entity/steve.png");
+            return Identifier.ofVanilla("textures/entity/player/wide/steve.png");
         }
     }
 }
