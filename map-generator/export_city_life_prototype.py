@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""Generate a small Vanilla Java town with service buildings, residents and repairs."""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+NAMESPACE = "bekiuz"
+FUNCTIONS = Path("data") / NAMESPACE / "functions"
+
+
+def fill(x1: int, y1: int, z1: int, x2: int, y2: int, z2: int, block: str) -> str:
+    return f"fill ~{x1} ~{y1} ~{z1} ~{x2} ~{y2} ~{z2} {block}"
+
+
+def building_commands(kind: str) -> list[str]:
+    palettes = {
+        "market": ("minecraft:bricks", "minecraft:cut_sandstone", "minecraft:oak_planks"),
+        "school": ("minecraft:stone_bricks", "minecraft:light_gray_concrete", "minecraft:spruce_planks"),
+        "clinic": ("minecraft:quartz_block", "minecraft:white_concrete", "minecraft:birch_planks"),
+    }
+    wall, roof, floor = palettes[kind]
+    commands = [
+        f"# {kind} — ixcham xizmat binosi",
+        fill(-5, 0, -5, 5, 0, 5, floor),
+        fill(-5, 1, -5, 5, 3, -5, wall),
+        fill(-5, 1, 5, -1, 3, 5, wall),
+        fill(1, 1, 5, 5, 3, 5, wall),
+        fill(-5, 1, -4, -5, 3, 4, wall),
+        fill(5, 1, -4, 5, 3, 4, wall),
+        fill(-5, 4, -5, 5, 4, 5, roof),
+        f"setblock ~ ~1 ~5 minecraft:oak_door[facing=north,half=lower]",
+        f"setblock ~ ~2 ~5 minecraft:oak_door[facing=north,half=upper]",
+        fill(-3, 1, -4, -2, 2, -4, "minecraft:glass_pane"),
+        fill(2, 1, -4, 3, 2, -4, "minecraft:glass_pane"),
+    ]
+    if kind == "market":
+        commands += [
+            fill(-3, 1, -1, -2, 1, 2, "minecraft:barrel"),
+            fill(2, 1, -1, 3, 1, 2, "minecraft:crafting_table"),
+            fill(-4, 3, 0, 4, 3, 0, "minecraft:orange_wool"),
+        ]
+    elif kind == "school":
+        commands += [
+            fill(-3, 1, -2, 3, 1, -2, "minecraft:lectern"),
+            fill(-3, 1, 1, 3, 1, 1, "minecraft:oak_slab"),
+            "setblock ~4 ~1 ~3 minecraft:bookshelf",
+        ]
+    else:
+        commands += [
+            fill(-3, 1, -2, 3, 1, -2, "minecraft:white_bed"),
+            "setblock ~3 ~1 ~2 minecraft:brewing_stand",
+            "setblock ~-3 ~1 ~2 minecraft:cauldron",
+        ]
+    return commands
+
+
+def npc_commands() -> list[str]:
+    residents = [
+        ("Bozor sotuvchisi", "butcher", 0, 0),
+        ("Kutubxonachi", "librarian", 3, 2),
+        ("Usta quruvchi", "mason", -3, 2),
+        ("Dehqon", "farmer", 0, 4),
+        ("Xarita mutaxassisi", "cartographer", 4, -3),
+    ]
+    commands = ["# Aholi — Vanilla villager kasblari"]
+    for name, profession, x, z in residents:
+        nbt = (
+            "{VillagerData:{type:\"minecraft:plains\","
+            f"profession:\"minecraft:{profession}\",level:2}},"
+            f"CustomName:'{{\"text\":\"{name}\"}}',PersistenceRequired:1b"
+        )
+        commands.append(f"summon minecraft:villager ~{x} ~1 ~{z} {nbt}")
+    commands += [
+        "# Kasb bloklari; yaqin atrofdagi bo'sh villagerlar ularga bog'lanishi mumkin",
+        "setblock ~3 ~ ~2 minecraft:lectern",
+        "setblock ~-3 ~ ~2 minecraft:stonecutter",
+        "setblock ~ ~ ~-3 minecraft:smoker",
+        "setblock ~4 ~ ~-3 minecraft:cartography_table",
+        "setblock ~-4 ~ ~-3 minecraft:composter",
+    ]
+    return commands
+
+
+def build(output_dir: Path) -> dict:
+    root = output_dir / FUNCTIONS
+    city = root / "city"
+    buildings = root / "buildings"
+    city.mkdir(parents=True, exist_ok=True)
+    buildings.mkdir(parents=True, exist_ok=True)
+
+    for kind in ("market", "school", "clinic"):
+        (buildings / f"{kind}.mcfunction").write_text(
+            "\n".join(building_commands(kind)) + "\n", encoding="utf-8"
+        )
+
+    # A compact 3-building civic square; each building is independently rebuildable.
+    (city / "build.mcfunction").write_text("\n".join([
+        "# Sinov shaharchasi: funksiyani tekis maydonda ishga tushiring.",
+        "execute positioned ~-16 ~ ~ run function bekiuz:buildings/market",
+        "execute positioned ~0 ~ ~ run function bekiuz:buildings/school",
+        "execute positioned ~16 ~ ~ run function bekiuz:buildings/clinic",
+        "execute positioned ~0 ~ ~12 run function bekiuz:city/npcs",
+    ]) + "\n", encoding="utf-8")
+    (city / "npcs.mcfunction").write_text("\n".join(npc_commands()) + "\n", encoding="utf-8")
+
+    # Demonstration damage is a reversible visual state, not an attack simulation.
+    (city / "damage_demo.mcfunction").write_text("\n".join([
+        "# Ixtiyoriy vizual sinov: klinika devorining kichik qismi vaqtincha olib tashlanadi.",
+        "fill ~11 ~1 ~-5 ~11 ~2 ~-4 minecraft:air",
+        "setblock ~11 ~1 ~-3 minecraft:yellow_concrete",
+        "tellraw @a {\\"text\\":\\"Sinov binosi ta'mir kutmoqda.\\",\\"color\\":\\"gold\\"}",
+    ]) + "\n", encoding="utf-8")
+    (city / "repair.mcfunction").write_text("\n".join([
+        "# Usta binoni tayyor loyihadan qayta tiklaydi.",
+        "execute positioned ~16 ~ ~ run function bekiuz:buildings/clinic",
+        "setblock ~27 ~1 ~-3 minecraft:air",
+        "tellraw @a {\\"text\\":\\"Klinika qayta tiklandi.\\",\\"color\\":\\"green\\"}",
+    ]) + "\n", encoding="utf-8")
+
+    report = {
+        "prototype": "city-life",
+        "build_function": "bekiuz:city/build",
+        "npc_function": "bekiuz:city/npcs",
+        "damage_demo_function": "bekiuz:city/damage_demo",
+        "repair_function": "bekiuz:city/repair",
+        "service_buildings": ["market", "school", "clinic"],
+        "villager_roles": ["butcher", "librarian", "mason", "farmer", "cartographer"],
+        "limitations": [
+            "NPCs are ordinary Vanilla villagers; custom schedules, vehicles and advanced professions are not implemented.",
+            "The repair demo restores one fixed clinic blueprint; it is a prototype, not automatic town-wide repair AI.",
+            "Run the town build on a clear, flat area; it is an optional local scene, not automatically placed at real coordinates.",
+        ],
+    }
+    (output_dir / "CITY_LIFE_BUILD_REPORT.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    return report
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-dir", type=Path, required=True)
+    args = parser.parse_args()
+    print(json.dumps(build(args.output_dir), ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
