@@ -68,8 +68,8 @@ def npc_commands() -> list[str]:
     for name, profession, x, z in residents:
         nbt = (
             "{VillagerData:{type:\"minecraft:plains\","
-            f"profession:\"minecraft:{profession}\",level:2}},"
-            f"CustomName:'{{\"text\":\"{name}\"}}',PersistenceRequired:1b"
+            f"profession:\"minecraft:{profession}\",level:2,"
+            f"CustomName:'{{\"text\":\"{name}\"}}',PersistenceRequired:1b}}"
         )
         commands.append(f"summon minecraft:villager ~{x} ~1 ~{z} {nbt}")
     commands += [
@@ -81,7 +81,6 @@ def npc_commands() -> list[str]:
         "setblock ~-4 ~ ~-3 minecraft:composter",
     ]
     return commands
-
 
 
 def anime_roster_commands() -> dict[str, list[str]]:
@@ -126,10 +125,10 @@ def anime_roster_commands() -> dict[str, list[str]]:
         for name, role, profession, x, z in characters:
             nbt = (
                 "{VillagerData:{type:\"minecraft:plains\","
-                f"profession:\"minecraft:{profession}\",level:2}},"
+                f"profession:\"minecraft:{profession}\",level:2,"
                 f"CustomName:'{{\"text\":\"{name}\"}}',"
                 f"Tags:[\"bekiuz_anime_guest\",\"anime_{role}\",\"series_{series}\"],"
-                "PersistenceRequired:1b,Silent:1b"
+                "PersistenceRequired:1b,Silent:1b}"
             )
             lines.append(f"summon minecraft:villager ~{x} ~1 ~{z} {nbt}")
         result[series] = lines
@@ -170,6 +169,7 @@ def write_anime_roster(functions_root: Path) -> dict:
         ],
     }
 
+
 def build(output_dir: Path) -> dict:
     root = output_dir / FUNCTIONS
     city = root / "city"
@@ -182,7 +182,6 @@ def build(output_dir: Path) -> dict:
             "\n".join(building_commands(kind)) + "\n", encoding="utf-8"
         )
 
-    # A compact 3-building civic square; each building is independently rebuildable.
     (city / "build.mcfunction").write_text("\n".join([
         "# Sinov shaharchasi: funksiyani tekis maydonda ishga tushiring.",
         "execute positioned ~-16 ~ ~ run function bekiuz:buildings/market",
@@ -193,19 +192,17 @@ def build(output_dir: Path) -> dict:
     (city / "npcs.mcfunction").write_text("\n".join(npc_commands()) + "\n", encoding="utf-8")
 
     anime_report = write_anime_roster(root)
-
-    # Demonstration damage is a reversible visual state, not an attack simulation.
     (city / "damage_demo.mcfunction").write_text("\n".join([
         "# Ixtiyoriy vizual sinov: klinika devorining kichik qismi vaqtincha olib tashlanadi.",
         "fill ~11 ~1 ~-5 ~11 ~2 ~-4 minecraft:air",
         "setblock ~11 ~1 ~-3 minecraft:yellow_concrete",
-        "tellraw @a {\\"text\\":\\"Sinov binosi ta'mir kutmoqda.\\",\\"color\\":\\"gold\\"}",
+        "tellraw @a {\"text\":\"Sinov binosi ta'mir kutmoqda.\",\"color\":\"gold\"}",
     ]) + "\n", encoding="utf-8")
     (city / "repair.mcfunction").write_text("\n".join([
         "# Usta binoni tayyor loyihadan qayta tiklaydi.",
         "execute positioned ~16 ~ ~ run function bekiuz:buildings/clinic",
         "setblock ~27 ~1 ~-3 minecraft:air",
-        "tellraw @a {\\"text\\":\\"Klinika qayta tiklandi.\\",\\"color\\":\\"green\\"}",
+        "tellraw @a {\"text\":\"Klinika qayta tiklandi.\",\"color\":\"green\"}",
     ]) + "\n", encoding="utf-8")
 
     report = {
