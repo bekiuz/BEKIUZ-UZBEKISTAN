@@ -83,6 +83,88 @@ def npc_commands() -> list[str]:
     return commands
 
 
+
+def anime_roster_commands() -> dict[str, list[str]]:
+    """Create anime-inspired named guest/antagonist NPCs using Vanilla villagers.
+
+    Characters are represented as non-combat town visitors. Vanilla datapacks do
+    not provide custom skeletal animation or copyrighted character models.
+    """
+    roster = {
+        "jujutsu_kaisen": [
+            ("Yuji Itadori", "fighter_guest", "butcher", 0, 0),
+            ("Satoru Gojo", "mentor_guest", "librarian", 2, 0),
+            ("Megumi Fushiguro", "mentor_guest", "cartographer", 4, 0),
+            ("Nobara Kugisaki", "fighter_guest", "toolsmith", 6, 0),
+            ("Ryomen Sukuna", "antagonist_guest", "cleric", 8, 0),
+        ],
+        "solo_leveling": [
+            ("Sung Jinwoo", "hero_guest", "armorer", 0, 0),
+            ("Cha Hae-In", "hero_guest", " librarian", 2, 0),
+            ("Igris", "guardian_guest", "mason", 4, 0),
+            ("Beru", "antagonist_guest", "fletcher", 6, 0),
+        ],
+        "naruto": [
+            ("Naruto Uzumaki", "hero_guest", "farmer", 0, 0),
+            ("Sasuke Uchiha", "rival_guest", "weaponsmith", 2, 0),
+        ],
+        "demon_slayer": [
+            ("Tanjiro Kamado", "hero_guest", "shepherd", 0, 0),
+            ("Nezuko Kamado", "hero_guest", "cleric", 2, 0),
+        ],
+    }
+    result: dict[str, list[str]] = {}
+    for series, characters in roster.items():
+        lines = [f"# {series.replace('_', ' ').title()} — anime mehmon NPC'lari"]
+        for name, role, profession, x, z in characters:
+            safe_profession = profession.strip()
+            tag = f"anime_{role}"
+            nbt = (
+                "{VillagerData:{type:\\"minecraft:plains\\","
+                f"profession:\\"minecraft:{safe_profession}\\",level:2}},"
+                f"CustomName:'{{\\"text\\":\\"{name}\\"}}',"
+                f"Tags:[\\"bekiuz_anime_guest\\",\\"{tag}\\",\\"series_{series}\\"],"
+                "PersistenceRequired:1b,Silent:1b"
+            )
+            lines.append(f"summon minecraft:villager ~{x} ~1 ~{z} {nbt}")
+        result[series] = lines
+    return result
+
+
+def write_anime_roster(functions_root: Path) -> dict:
+    anime_dir = functions_root / "anime"
+    anime_dir.mkdir(parents=True, exist_ok=True)
+    roster = anime_roster_commands()
+    series_functions = []
+    character_count = 0
+    for series, commands in roster.items():
+        (anime_dir / f"{series}.mcfunction").write_text(
+            "\\n".join(commands) + "\\n", encoding="utf-8"
+        )
+        series_functions.append(f"bekiuz:anime/{series}")
+        character_count += len(commands) - 1
+    (anime_dir / "all.mcfunction").write_text(
+        "\\n".join(f"function {name}" for name in series_functions) + "\\n",
+        encoding="utf-8",
+    )
+    (anime_dir / "aura_demo.mcfunction").write_text("\\n".join([
+        "# Xavfsiz vizual effekt: mehmon NPC'lar atrofida sehrli zarrachalar.",
+        "execute as @e[type=minecraft:villager,tag=bekiuz_anime_guest] at @s run particle minecraft:enchant ~ ~1 ~ 0.45 0.7 0.45 0.02 8 force",
+        "execute as @e[type=minecraft:villager,tag=anime_antagonist_guest] at @s run particle minecraft:witch ~ ~1 ~ 0.35 0.55 0.35 0.01 5 force",
+    ]) + "\\n", encoding="utf-8")
+    return {
+        "series": list(roster),
+        "character_count": character_count,
+        "all_function": "bekiuz:anime/all",
+        "aura_demo_function": "bekiuz:anime/aura_demo",
+        "characters_are_vanilla_villager_representations": True,
+        "limitations": [
+            "These are named Vanilla villager representations, not custom anime models or skeletal animations.",
+            "NPCs are non-combat guests; antagonist labels and aura particles are visual/story roles only.",
+            "Custom skins, voice acting, licensed models and advanced AI are not included.",
+        ],
+    }
+
 def build(output_dir: Path) -> dict:
     root = output_dir / FUNCTIONS
     city = root / "city"
@@ -104,6 +186,8 @@ def build(output_dir: Path) -> dict:
         "execute positioned ~0 ~ ~12 run function bekiuz:city/npcs",
     ]) + "\n", encoding="utf-8")
     (city / "npcs.mcfunction").write_text("\n".join(npc_commands()) + "\n", encoding="utf-8")
+
+    anime_report = write_anime_roster(root)
 
     # Demonstration damage is a reversible visual state, not an attack simulation.
     (city / "damage_demo.mcfunction").write_text("\n".join([
@@ -127,6 +211,7 @@ def build(output_dir: Path) -> dict:
         "repair_function": "bekiuz:city/repair",
         "service_buildings": ["market", "school", "clinic"],
         "villager_roles": ["butcher", "librarian", "mason", "farmer", "cartographer"],
+        "anime_roster": anime_report,
         "limitations": [
             "NPCs are ordinary Vanilla villagers; custom schedules, vehicles and advanced professions are not implemented.",
             "The repair demo restores one fixed clinic blueprint; it is a prototype, not automatic town-wide repair AI.",
