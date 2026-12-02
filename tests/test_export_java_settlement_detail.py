@@ -75,7 +75,7 @@ class SettlementDetailTests(unittest.TestCase):
             self.assertTrue((output / "data/bekiuz/functions/settlements/build.mcfunction").is_file())
             build_fn = (output / "data/bekiuz/functions/settlements/build.mcfunction").read_text(encoding="utf-8")
             self.assertIn("execute positioned ~0 ~ ~0 run function", build_fn)
-            self.assertIn("execute positioned ~672 ~ ~0 run function", build_fn)
+            self.assertIn("execute positioned ~352 ~ ~0 run function", build_fn)
             self.assertEqual(report["placement_layout"]["columns"], 4)
 
 
