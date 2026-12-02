@@ -1,37 +1,34 @@
-# BEKIUZ Anime Mod (Fabric)
+# BEKIUZ Anime Mod — Fabric 1.21.2
 
-This is the first mod-side foundation for the anime NPC system.
+## Current gameplay slice
+- 20 registered summonable anime guest entities.
+- Humanoid 3D biped rig with character-specific idle/pose animations.
+- Heroes, mentors and guardians autonomously defend themselves against Minecraft hostile mobs.
+- Antagonists use a separate roaming behaviour and are not configured to attack players.
+- Gojo: Limitless-inspired visual field; slows and highlights nearby hostile mobs.
+- Sukuna and selected antagonists: cursed-aura particles plus temporary weakness/slowness on hostile mobs.
+- Sung Jinwoo, Igris and Beru: shadow-style portal aura with temporary mob highlighting/slowness.
+- Other heroes: signature-style visual burst.
+- NPC interaction dialogue in Uzbek, faction/relationship reactions and a small quest loop.
 
-## Target
-- Minecraft Java Edition 1.21.2
-- Fabric Loader 0.16.5+
-- Fabric API 0.106.1+1.21.2
-- Java 21
+## Commands
+```mcfunction
+/anime quest start
+/anime quest status
+/anime quest claim
+/anime ability
+```
+Start a quest, meet any anime NPC, then claim 10 XP. `/anime ability` activates the nearest anime NPC's signature visual skill.
 
-## Included in this first vertical slice
-- Twenty separately registered summonable NPC entity types, one for each roster profile.
-- Humanoid player-style 3D rig with vanilla walk/look animation and a small role-based idle-arm motion.
-- Basic wandering, swimming, looking at nearby players and other anime guests.
-- Player interaction greetings in Uzbek.
-- Profile metadata for series and role (hero, mentor, rival, guardian, antagonist).
-
-## Summon examples
-Run these in a Fabric 1.21.2 world with the mod installed:
-
+Summon examples:
 ```mcfunction
 /summon bekiuz_anime:satoru_gojo
-/summon bekiuz_anime:yuji_itadori
 /summon bekiuz_anime:ryomen_sukuna
 /summon bekiuz_anime:sung_jinwoo
 ```
 
-All registered IDs are the profile IDs in `AnimeProfiles.java`.
-
-## Current limitations
-- The current rig uses the vanilla Steve texture as a placeholder. Character-specific outfits, hair, faces, accessories and original model geometry are the next art pass.
-- Animations are a basic humanoid rig baseline, not signature anime moves.
-- NPC relationships currently mean profile-aware greetings and nearby social attention; faction reputation, quests and advanced schedules are not implemented.
-- No voice acting, custom combat system, vehicles or imported licensed assets are included.
+## Model and content status
+The entities use a real 3D humanoid rig and character-specific pose animation, but currently share the vanilla Steve placeholder texture and base biped geometry. Character-accurate faces, hair, costumes, accessories, unique geometry and authored animation clips remain the next art/content milestone. No copyrighted anime model/texture assets are bundled.
 
 ## Build
-The GitHub Actions workflow builds the JAR on pushes to `anime-mod/**` and uploads it as the `bekiuz-anime-fabric-mod` artifact.
+The GitHub Actions workflow builds the mod JAR for Minecraft Java 1.21.2, Fabric Loader and Java 21.
