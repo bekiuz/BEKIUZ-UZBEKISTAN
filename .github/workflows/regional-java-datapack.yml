@@ -131,7 +131,7 @@ jobs:
           assert (Path("build/worlds/bekiuz-uzbekistan-regional/data/bekiuz/functions/city/build.mcfunction")).is_file()
           assert (Path("build/worlds/bekiuz-uzbekistan-regional/data/bekiuz/functions/city/repair.mcfunction")).is_file()
           anime = city["anime_roster"]
-          assert anime["character_count"] == 14
+          assert anime["character_count"] == 20
           assert (Path("build/worlds/bekiuz-uzbekistan-regional/data/bekiuz/functions/anime/all.mcfunction")).is_file()
           assert (Path("build/worlds/bekiuz-uzbekistan-regional/data/bekiuz/functions/anime/aura_demo.mcfunction")).is_file()
           print(f"Validated {report['region_count']} regions and {sum(len(r['terrain_tiles']) for r in report['regions'])} terrain tiles")
