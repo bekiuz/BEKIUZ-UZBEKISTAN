@@ -3,6 +3,7 @@ package uz.bekiuz.anime;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.ai.goal.ActiveTargetGoal;
 import net.minecraft.entity.ai.goal.LookAroundGoal;
+import net.minecraft.entity.ai.goal.RevengeGoal;
 import net.minecraft.entity.ai.goal.LookAtEntityGoal;
 import net.minecraft.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.entity.ai.goal.SwimGoal;
@@ -38,6 +39,7 @@ public class AnimeGuestEntity extends PathAwareEntity {
         this.setCustomName(Text.literal(profile.name()));
         this.setCustomNameVisible(true);
         this.setPersistent();
+        applyRoleStats();
     }
 
     public static DefaultAttributeContainer.Builder createAttributes() {
@@ -45,7 +47,59 @@ public class AnimeGuestEntity extends PathAwareEntity {
             .add(EntityAttributes.MAX_HEALTH, 32.0)
             .add(EntityAttributes.MOVEMENT_SPEED, 0.29)
             .add(EntityAttributes.ATTACK_DAMAGE, 4.0)
+            .add(EntityAttributes.ARMOR, 2.0)
+            .add(EntityAttributes.KNOCKBACK_RESISTANCE, 0.05)
             .add(EntityAttributes.FOLLOW_RANGE, 28.0);
+    }
+
+    private void applyRoleStats() {
+        if (!profile.role().equals("antagonist")) return;
+
+        double health = 64.0;
+        double damage = 8.0;
+        double armor = 5.0;
+        double speed = 0.32;
+        double resistance = 0.2;
+
+        switch (profile.id()) {
+            case "ryomen_sukuna" -> {
+                health = 120.0;
+                damage = 16.0;
+                armor = 8.0;
+                speed = 0.36;
+                resistance = 0.35;
+            }
+            case "tomura_shigaraki" -> {
+                health = 96.0;
+                damage = 13.0;
+                armor = 6.0;
+                speed = 0.34;
+                resistance = 0.3;
+            }
+            case "blackbeard" -> {
+                health = 110.0;
+                damage = 14.0;
+                armor = 9.0;
+                speed = 0.30;
+                resistance = 0.4;
+            }
+            case "beru" -> {
+                health = 88.0;
+                damage = 12.0;
+                armor = 5.0;
+                speed = 0.39;
+                resistance = 0.25;
+            }
+            default -> { }
+        }
+
+        getAttributeInstance(EntityAttributes.MAX_HEALTH).setBaseValue(health);
+        getAttributeInstance(EntityAttributes.ATTACK_DAMAGE).setBaseValue(damage);
+        getAttributeInstance(EntityAttributes.ARMOR).setBaseValue(armor);
+        getAttributeInstance(EntityAttributes.MOVEMENT_SPEED).setBaseValue(speed);
+        getAttributeInstance(EntityAttributes.KNOCKBACK_RESISTANCE).setBaseValue(resistance);
+        getAttributeInstance(EntityAttributes.FOLLOW_RANGE).setBaseValue(40.0);
+        setHealth((float) health);
     }
 
     public AnimeProfiles.Profile getProfile() {
@@ -74,7 +128,10 @@ public class AnimeGuestEntity extends PathAwareEntity {
             goalSelector.add(2, new MeleeAttackGoal(this, 1.12, true));
             targetSelector.add(1, new ActiveTargetGoal<>(this, HostileEntity.class, true));
         } else {
-            goalSelector.add(3, new WanderAroundFarGoal(this, 1.05));
+            goalSelector.add(2, new MeleeAttackGoal(this, 1.18, true));
+            targetSelector.add(1, new ActiveTargetGoal<>(this, AnimeGuestEntity.class, true,
+                target -> !target.profile.role().equals("antagonist")));
+            targetSelector.add(2, new RevengeGoal(this));
         }
         goalSelector.add(5, new LookAtEntityGoal(this, PlayerEntity.class, 10.0f));
         goalSelector.add(6, new LookAtEntityGoal(this, AnimeGuestEntity.class, 8.0f));
