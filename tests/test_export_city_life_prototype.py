@@ -37,7 +37,7 @@ class CityLifePrototypeTests(unittest.TestCase):
                 self.assertIn("bekiuz_anime_guest", content)
                 self.assertIn("summon minecraft:villager", content)
                 for command in (line for line in content.splitlines() if line.startswith("summon ")):
-                    self.assertIn(",CustomName:", command)
+                    self.assertIn("level:2},CustomName:", command)
                     self.assertIn(",Tags:", command)
                     self.assertTrue(command.endswith("}"), command)
             jjk = (anime / "jujutsu_kaisen.mcfunction").read_text(encoding="utf-8")
