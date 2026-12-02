@@ -33,20 +33,32 @@ public class BekiuzAnimeClient implements ClientModInitializer {
         @Override
         public void setAngles(AnimeGuestRenderState state) {
             super.setAngles(state);
+            head.xScale = 1.0f;
+            head.yScale = 1.0f;
+            body.xScale = 1.0f;
+            body.zScale = 1.0f;
+            hat.xScale = 1.0f;
+            hat.yScale = 1.0f;
             float wave = (float) Math.sin(state.age * 0.12f);
             switch (state.characterId) {
                 case "satoru_gojo" -> {
+                    head.yScale = 1.08f;
+                    hat.yScale = 1.18f;
                     rightArm.pitch = -1.25f + wave * 0.12f;
                     leftArm.pitch = -0.15f;
                     head.yaw += wave * 0.08f;
                 }
                 case "ryomen_sukuna", "tomura_shigaraki", "blackbeard" -> {
-                    body.pitch = 0.12f;
+                    body.xScale = 1.08f;
+                    body.zScale = 1.08f;
+                    head.yScale = 1.04f;
                     rightArm.pitch = -0.35f + wave * 0.08f;
                     leftArm.pitch = -0.35f - wave * 0.08f;
                     head.pitch += 0.08f;
                 }
                 case "sung_jinwoo", "igris", "beru" -> {
+                    body.xScale = 0.94f;
+                    head.yScale = 1.05f;
                     rightArm.pitch = -0.18f + wave * 0.07f;
                     leftArm.pitch = -0.18f - wave * 0.07f;
                 }
@@ -84,7 +96,7 @@ public class BekiuzAnimeClient implements ClientModInitializer {
 
         @Override
         public Identifier getTexture(AnimeGuestRenderState state) {
-            return Identifier.ofVanilla("textures/entity/player/wide/steve.png");
+            return Identifier.of("bekiuz_anime", "textures/entity/" + state.characterId + ".png");
         }
     }
 }
