@@ -27,12 +27,12 @@ class CityLifePrototypeTests(unittest.TestCase):
             repair = (functions / "city" / "repair.mcfunction").read_text(encoding="utf-8")
             self.assertIn("function bekiuz:buildings/clinic", repair)
             self.assertTrue((output / "CITY_LIFE_BUILD_REPORT.json").is_file())
-            self.assertEqual(report["anime_roster"]["character_count"], 14)
-            self.assertEqual(len(report["anime_roster"]["series"]), 4)
+            self.assertEqual(report["anime_roster"]["character_count"], 20)
+            self.assertEqual(len(report["anime_roster"]["series"]), 6)
             anime = functions / "anime"
             self.assertTrue((anime / "all.mcfunction").is_file())
             self.assertTrue((anime / "aura_demo.mcfunction").is_file())
-            for series in ("jujutsu_kaisen", "solo_leveling", "naruto", "demon_slayer"):
+            for series in ("jujutsu_kaisen", "solo_leveling", "naruto", "demon_slayer", "one_piece", "my_hero_academia"):
                 content = (anime / f"{series}.mcfunction").read_text(encoding="utf-8")
                 self.assertIn("bekiuz_anime_guest", content)
                 self.assertIn("summon minecraft:villager", content)
