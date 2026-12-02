@@ -10,6 +10,8 @@ import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.mob.PathAwareEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
@@ -38,6 +40,19 @@ public class AnimeGuestEntity extends PathAwareEntity {
         return profile;
     }
 
+    public String relationshipTo(AnimeGuestEntity other) {
+        if (other == this) return "self";
+        boolean sameSeries = profile.series().equals(other.profile.series());
+        boolean thisAntagonist = profile.role().equals("antagonist");
+        boolean otherAntagonist = other.profile.role().equals("antagonist");
+
+        if (sameSeries && (thisAntagonist || otherAntagonist)) return "rival";
+        if (sameSeries && profile.role().equals("mentor")) return "mentor_and_student";
+        if (sameSeries) return "ally";
+        if (thisAntagonist || otherAntagonist) return "wary";
+        return "neutral";
+    }
+
     @Override
     protected void initGoals() {
         goalSelector.add(0, new SwimGoal(this));
@@ -61,17 +76,25 @@ public class AnimeGuestEntity extends PathAwareEntity {
 
         if (nearby != null) {
             getLookControl().lookAt(nearby, 15.0f, 15.0f);
+            if (squaredDistanceTo(nearby) < 9.0 && getWorld() instanceof ServerWorld serverWorld) {
+                String relation = relationshipTo(nearby);
+                if (relation.equals("ally") || relation.equals("mentor_and_student")) {
+                    serverWorld.spawnParticles(ParticleTypes.HAPPY_VILLAGER,
+                        getX(), getY() + 2.0, getZ(), 3, 0.25, 0.25, 0.25, 0.01);
+                } else if (relation.equals("rival") || relation.equals("wary")) {
+                    serverWorld.spawnParticles(ParticleTypes.ANGRY_VILLAGER,
+                        getX(), getY() + 2.0, getZ(), 2, 0.2, 0.25, 0.2, 0.01);
+                }
+            }
         }
     }
 
     @Override
     protected ActionResult interactMob(PlayerEntity player, Hand hand) {
         if (!getWorld().isClient) {
-            String relationship = profile.series().equals("Jujutsu Kaisen")
-                ? "JJK jamoasidan"
-                : "boshqa anime olamidan";
             player.sendMessage(
-                Text.literal(profile.name() + ": " + profile.greeting() + " [" + relationship + "]"),
+                Text.literal(profile.name() + ": " + profile.greeting() + " [" + profile.series()
+                    + " / " + profile.role() + "]"),
                 false
             );
         }
