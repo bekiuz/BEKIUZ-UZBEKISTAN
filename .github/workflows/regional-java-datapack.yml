@@ -110,7 +110,7 @@ jobs:
             --objects-dir "${{ steps.inputs.outputs.objects_dir }}" \
             --output-dir build/worlds/bekiuz-uzbekistan-regional \
             --window-blocks 64 --detail-scale 10 --max-per-region 1
-          python map-generator/export_city_life_prototype.py \\
+          python map-generator/export_city_life_prototype.py \
             --output-dir build/worlds/bekiuz-uzbekistan-regional
       - name: Validate national regional datapack
         run: |
