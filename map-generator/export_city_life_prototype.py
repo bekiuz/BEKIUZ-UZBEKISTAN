@@ -108,6 +108,17 @@ def anime_roster_commands() -> dict[str, list[str]]:
             ("Tanjiro Kamado", "hero_guest", "shepherd", 0, 0),
             ("Nezuko Kamado", "hero_guest", "cleric", 2, 0),
         ],
+        "one_piece": [
+            ("Monkey D. Luffy", "hero_guest", "farmer", 0, 0),
+            ("Roronoa Zoro", "rival_guest", "weaponsmith", 2, 0),
+            ("Nami", "hero_guest", "cartographer", 4, 0),
+            ("Marshall D. Teach", "antagonist_guest", "cleric", 6, 0),
+        ],
+        "my_hero_academia": [
+            ("Izuku Midoriya", "hero_guest", "librarian", 0, 0),
+            ("Katsuki Bakugo", "rival_guest", "toolsmith", 2, 0),
+            ("Tomura Shigaraki", "antagonist_guest", "fletcher", 4, 0),
+        ],
     }
     result: dict[str, list[str]] = {}
     for series, characters in roster.items():
