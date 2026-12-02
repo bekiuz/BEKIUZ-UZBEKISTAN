@@ -130,9 +130,10 @@ public class AnimeGuestEntity extends PathAwareEntity {
             targetSelector.add(1, new ActiveTargetGoal<>(this, HostileEntity.class, true));
         } else {
             goalSelector.add(2, new MeleeAttackGoal(this, 1.18, true));
-            targetSelector.add(1, new ActiveTargetGoal<>(this, AnimeGuestEntity.class, true,
-                target -> !target.profile.role().equals("antagonist")));
-            targetSelector.add(2, new RevengeGoal(this));
+            targetSelector.add(1, new ActiveTargetGoal<AnimeGuestEntity>(this, AnimeGuestEntity.class, true));
+            targetSelector.add(2, new ActiveTargetGoal<PlayerEntity>(this, PlayerEntity.class, true));
+            targetSelector.add(3, new ActiveTargetGoal<VillagerEntity>(this, VillagerEntity.class, true));
+            targetSelector.add(4, new RevengeGoal(this));
         }
         goalSelector.add(5, new LookAtEntityGoal(this, PlayerEntity.class, 10.0f));
         goalSelector.add(6, new LookAtEntityGoal(this, AnimeGuestEntity.class, 8.0f));
