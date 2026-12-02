@@ -1,16 +1,22 @@
 package uz.bekiuz.anime;
 
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.ai.goal.ActiveTargetGoal;
 import net.minecraft.entity.ai.goal.LookAroundGoal;
 import net.minecraft.entity.ai.goal.LookAtEntityGoal;
+import net.minecraft.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.entity.ai.goal.SwimGoal;
 import net.minecraft.entity.ai.goal.WanderAroundFarGoal;
 import net.minecraft.entity.attribute.DefaultAttributeContainer;
 import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.mob.PathAwareEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.particle.ParticleTypes;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
@@ -18,8 +24,12 @@ import net.minecraft.util.Hand;
 import net.minecraft.world.World;
 
 public class AnimeGuestEntity extends PathAwareEntity {
+    private static final String QUEST_ACTIVE = "bekiuz_anime_quest_active";
+    private static final String QUEST_MET_NPC = "bekiuz_anime_quest_met_npc";
+
     private final AnimeProfiles.Profile profile;
     private int socialCooldown;
+    private int techniqueCooldown;
 
     public AnimeGuestEntity(EntityType<? extends PathAwareEntity> type, World world, AnimeProfiles.Profile profile) {
         super(type, world);
@@ -31,9 +41,10 @@ public class AnimeGuestEntity extends PathAwareEntity {
 
     public static DefaultAttributeContainer.Builder createAttributes() {
         return MobEntity.createMobAttributes()
-            .add(EntityAttributes.MAX_HEALTH, 28.0)
-            .add(EntityAttributes.MOVEMENT_SPEED, 0.27)
-            .add(EntityAttributes.FOLLOW_RANGE, 24.0);
+            .add(EntityAttributes.MAX_HEALTH, 32.0)
+            .add(EntityAttributes.MOVEMENT_SPEED, 0.29)
+            .add(EntityAttributes.ATTACK_DAMAGE, 4.0)
+            .add(EntityAttributes.FOLLOW_RANGE, 28.0);
     }
 
     public AnimeProfiles.Profile getProfile() {
@@ -47,7 +58,9 @@ public class AnimeGuestEntity extends PathAwareEntity {
         boolean otherAntagonist = other.profile.role().equals("antagonist");
 
         if (sameSeries && (thisAntagonist || otherAntagonist)) return "rival";
-        if (sameSeries && profile.role().equals("mentor")) return "mentor_and_student";
+        if (sameSeries && (profile.role().equals("mentor") || other.profile.role().equals("mentor"))) {
+            return "mentor_and_student";
+        }
         if (sameSeries) return "ally";
         if (thisAntagonist || otherAntagonist) return "wary";
         return "neutral";
@@ -56,15 +69,60 @@ public class AnimeGuestEntity extends PathAwareEntity {
     @Override
     protected void initGoals() {
         goalSelector.add(0, new SwimGoal(this));
-        goalSelector.add(5, new LookAtEntityGoal(this, PlayerEntity.class, 8.0f));
-        goalSelector.add(6, new LookAtEntityGoal(this, AnimeGuestEntity.class, 7.0f));
+        if (!profile.role().equals("antagonist")) {
+            goalSelector.add(2, new MeleeAttackGoal(this, 1.12, true));
+            targetSelector.add(1, new ActiveTargetGoal<>(this, HostileEntity.class, true));
+        } else {
+            goalSelector.add(3, new WanderAroundFarGoal(this, 1.05));
+        }
+        goalSelector.add(5, new LookAtEntityGoal(this, PlayerEntity.class, 10.0f));
+        goalSelector.add(6, new LookAtEntityGoal(this, AnimeGuestEntity.class, 8.0f));
         goalSelector.add(7, new WanderAroundFarGoal(this, 0.8));
         goalSelector.add(8, new LookAroundGoal(this));
+    }
+
+    public void activateSignatureTechnique() {
+        if (!(getWorld() instanceof ServerWorld serverWorld) || techniqueCooldown > 0) return;
+        techniqueCooldown = 100;
+        double radius = 6.0;
+        String id = profile.id();
+
+        if (id.equals("satoru_gojo")) {
+            serverWorld.spawnParticles(ParticleTypes.END_ROD, getX(), getY() + 1.0, getZ(),
+                48, 1.2, 1.0, 1.2, 0.08);
+            affectNearbyMonsters(serverWorld, radius, StatusEffects.SLOWNESS, 80, 3);
+            serverWorld.spawnParticles(ParticleTypes.ENCHANT, getX(), getY() + 1.0, getZ(),
+                36, 1.0, 0.8, 1.0, 0.5);
+        } else if (id.equals("ryomen_sukuna") || id.equals("tomura_shigaraki")
+                || id.equals("blackbeard")) {
+            serverWorld.spawnParticles(ParticleTypes.SOUL_FIRE_FLAME, getX(), getY() + 1.0, getZ(),
+                40, 1.0, 0.8, 1.0, 0.04);
+            affectNearbyMonsters(serverWorld, radius, StatusEffects.WEAKNESS, 100, 1);
+            affectNearbyMonsters(serverWorld, radius, StatusEffects.SLOWNESS, 60, 1);
+        } else if (id.equals("sung_jinwoo") || id.equals("igris") || id.equals("beru")) {
+            serverWorld.spawnParticles(ParticleTypes.PORTAL, getX(), getY() + 1.0, getZ(),
+                50, 0.9, 1.0, 0.9, 0.15);
+            affectNearbyMonsters(serverWorld, radius, StatusEffects.GLOWING, 100, 0);
+            affectNearbyMonsters(serverWorld, radius, StatusEffects.SLOWNESS, 50, 1);
+        } else {
+            serverWorld.spawnParticles(ParticleTypes.CRIT, getX(), getY() + 1.0, getZ(),
+                30, 0.8, 0.8, 0.8, 0.15);
+            affectNearbyMonsters(serverWorld, radius, StatusEffects.GLOWING, 60, 0);
+        }
+    }
+
+    private void affectNearbyMonsters(ServerWorld world, double radius,
+                                      net.minecraft.entity.effect.StatusEffect effect,
+                                      int duration, int amplifier) {
+        world.getEntitiesByClass(HostileEntity.class, getBoundingBox().expand(radius),
+            entity -> entity.isAlive()).forEach(entity ->
+                entity.addStatusEffect(new StatusEffectInstance(effect, duration, amplifier)));
     }
 
     @Override
     public void tick() {
         super.tick();
+        if (techniqueCooldown > 0) techniqueCooldown--;
         if (getWorld().isClient || ++socialCooldown < 100) return;
         socialCooldown = 0;
 
@@ -91,12 +149,22 @@ public class AnimeGuestEntity extends PathAwareEntity {
 
     @Override
     protected ActionResult interactMob(PlayerEntity player, Hand hand) {
-        if (!getWorld().isClient) {
-            player.sendMessage(
+        if (!getWorld().isClient && player instanceof ServerPlayerEntity serverPlayer) {
+            serverPlayer.sendMessage(
                 Text.literal(profile.name() + ": " + profile.greeting() + " [" + profile.series()
                     + " / " + profile.role() + "]"),
                 false
             );
+
+            if (serverPlayer.getCommandTags().contains(QUEST_ACTIVE)) {
+                serverPlayer.addCommandTag(QUEST_MET_NPC);
+                serverPlayer.sendMessage(Text.literal("Topshiriq: anime qahramoni bilan uchrashding! /anime quest claim"), false);
+            }
+
+            if (profile.id().equals("satoru_gojo") || profile.id().equals("ryomen_sukuna")
+                    || profile.id().equals("sung_jinwoo") || profile.role().equals("antagonist")) {
+                activateSignatureTechnique();
+            }
         }
         return ActionResult.SUCCESS;
     }
