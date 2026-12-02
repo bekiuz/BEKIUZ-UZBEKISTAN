@@ -49,7 +49,7 @@ class SettlementDetailTests(unittest.TestCase):
             self.assertEqual(result["detail_scale_m_per_block"], 3)
             self.assertEqual(result["rendered_counts"]["buildings"], 1)
             self.assertTrue((output / "data/bekiuz/functions/settlements/test.mcfunction").is_file())
-            local_fn = (output / "data/bekiuz/functions/settlements/test.mcfunction").read_text(encoding="utf-8")
+            local_fn = (output / "data/bekiuz/functions/settlements/test_000.mcfunction").read_text(encoding="utf-8")
             self.assertIn("fill ~", local_fn)
 
     def test_build_exports_best_tile_per_region(self):
@@ -59,19 +59,19 @@ class SettlementDetailTests(unittest.TestCase):
             output = root / "out"
             objects.mkdir()
             entries = []
-            for name, count in (("a",1),("b",2)):
+            for name, region, count in (("a","Region A",1),("b","Region A",2),("c","Region B",1)):
                 features = []
                 for i in range(count):
                     x = i * 5
                     features.append({"category":"building","geometry_type":"Polygon","tags":{"building":"yes"},
                                      "coordinates":[[[x,0],[x+2,0],[x+2,2],[x,2],[x,0]]]})
                 filename = f"{name}-objects.json"
-                (objects / filename).write_text(json.dumps({"region":"Region A","features":features}), encoding="utf-8")
+                (objects / filename).write_text(json.dumps({"region":region,"features":features}), encoding="utf-8")
                 entries.append({"file":filename,"feature_count":count})
             (objects / "objects-index.json").write_text(json.dumps({"tiles":entries}), encoding="utf-8")
             report = build(objects, output, window_blocks=32, detail_scale=10, max_per_region=1)
-            self.assertEqual(report["settlement_count"], 1)
-            self.assertEqual(report["region_count"], 1)
+            self.assertEqual(report["settlement_count"], 2)
+            self.assertEqual(report["region_count"], 2)
             self.assertTrue((output / "data/bekiuz/functions/settlements/build.mcfunction").is_file())
             build_fn = (output / "data/bekiuz/functions/settlements/build.mcfunction").read_text(encoding="utf-8")
             self.assertIn("execute positioned ~0 ~ ~0 run function", build_fn)
