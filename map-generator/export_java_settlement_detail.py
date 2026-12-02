@@ -136,13 +136,13 @@ def render_manifest(manifest_path: Path, output_dir: Path, window_blocks=64, det
 
     commands = []
     for z, x1, x2 in _runs(np.asarray(road, dtype=bool)):
-        commands.append(f"fill {x1} {BASE_Y+1} {z} {x2} {BASE_Y+1} {z} minecraft:gray_concrete")
+        commands.append(f"fill ~{x1} ~{BASE_Y+1} ~{z} ~{x2} ~{BASE_Y+1} ~{z} minecraft:gray_concrete")
     for z, x1, x2 in _runs(np.asarray(water, dtype=bool)):
-        commands.append(f"fill {x1} {BASE_Y+1} {z} {x2} {BASE_Y+1} {z} minecraft:water")
+        commands.append(f"fill ~{x1} ~{BASE_Y+1} ~{z} ~{x2} ~{BASE_Y+1} ~{z} minecraft:water")
     for z, x1, x2 in _runs(np.asarray(buildings, dtype=bool)):
-        commands.append(f"fill {x1} {BASE_Y+1} {z} {x2} {BASE_Y+4} {z} minecraft:bricks")
+        commands.append(f"fill ~{x1} ~{BASE_Y+1} ~{z} ~{x2} ~{BASE_Y+4} ~{z} minecraft:bricks")
     for z, x1, x2 in _runs(np.asarray(roofs, dtype=bool)):
-        commands.append(f"fill {x1} {BASE_Y+5} {z} {x2} {BASE_Y+5} {z} minecraft:cut_sandstone")
+        commands.append(f"fill ~{x1} ~{BASE_Y+5} ~{z} ~{x2} ~{BASE_Y+5} ~{z} minecraft:cut_sandstone")
 
     functions = output_dir / "data" / NAMESPACE / "functions" / "settlements"
     functions.mkdir(parents=True, exist_ok=True)
@@ -191,7 +191,25 @@ def build(objects_dir: Path, output_dir: Path, window_blocks=64, detail_scale=10
     functions = output_dir / "data" / NAMESPACE / "functions"
     root = functions / "settlements"
     root.mkdir(parents=True, exist_ok=True)
-    (root / "build.mcfunction").write_text("\n".join(f"function {item['function']}" for item in summaries) + ("\n" if summaries else ""), encoding="utf-8")
+    # Each preview uses local (~) coordinates, so place regions in a separated grid
+    # instead of stacking every settlement on the player's current location.
+    spacing = window_blocks * detail_scale + 32
+    columns = 4
+    placements = []
+    build_calls = []
+    for index, item in enumerate(summaries):
+        offset_x = (index % columns) * spacing
+        offset_z = (index // columns) * spacing
+        item["placement_offset_blocks"] = [offset_x, offset_z]
+        build_calls.append(
+            f"execute positioned ~{offset_x} ~ ~{offset_z} run function {item['function']}"
+        )
+        placements.append({
+            "region": item["region"],
+            "function": item["function"],
+            "offset_blocks": [offset_x, offset_z],
+        })
+    (root / "build.mcfunction").write_text("\n".join(build_calls) + ("\n" if build_calls else ""), encoding="utf-8")
     report = {
         "project": "BEKIUZ UZBEKISTAN",
         "kind": "optional_zoomed_settlement_previews",
@@ -200,6 +218,7 @@ def build(objects_dir: Path, output_dir: Path, window_blocks=64, detail_scale=10
         "detail_scale_m_per_block": 30 / detail_scale,
         "window_blocks_at_national_scale": window_blocks,
         "note": "Local OSM geometry is enlarged from the 30 m/block national coordinate grid. This is a visual settlement preview, not a full terrain-accurate city or a complete building inventory.",
+        "placement_layout": {"columns": 4, "spacing_blocks": spacing, "items": placements},
         "settlements": summaries,
     }
     (output_dir / "SETTLEMENT_DETAIL_REPORT.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
