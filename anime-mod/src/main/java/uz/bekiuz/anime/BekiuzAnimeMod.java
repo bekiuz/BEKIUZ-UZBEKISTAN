@@ -8,6 +8,8 @@ import net.minecraft.entity.EntityType;
 import net.minecraft.entity.SpawnGroup;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.registry.RegistryKeys;
 import net.minecraft.util.Identifier;
 
 import java.util.LinkedHashMap;
@@ -21,16 +23,17 @@ public class BekiuzAnimeMod implements ModInitializer {
     public void onInitialize() {
         for (AnimeProfiles.Profile profile : AnimeProfiles.ALL) {
             Identifier id = Identifier.of(MOD_ID, profile.id());
+            RegistryKey<EntityType<?>> key = RegistryKey.of(RegistryKeys.ENTITY_TYPE, id);
             EntityType<AnimeGuestEntity> type = Registry.register(
                 Registries.ENTITY_TYPE,
                 id,
-                FabricEntityTypeBuilder.create(
+                FabricEntityTypeBuilder.<AnimeGuestEntity>create(
                     SpawnGroup.CREATURE,
                     (entityType, world) -> new AnimeGuestEntity(entityType, world, profile)
                 ).dimensions(EntityDimensions.fixed(0.6f, 1.95f))
                  .trackRangeBlocks(12)
                  .trackedUpdateRate(3)
-                 .build()
+                 .build(key)
             );
             CHARACTERS.put(profile.id(), type);
             FabricDefaultAttributeRegistry.register(type, AnimeGuestEntity.createAttributes());
