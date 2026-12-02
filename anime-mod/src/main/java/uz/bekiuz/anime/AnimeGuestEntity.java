@@ -7,9 +7,9 @@ import net.minecraft.entity.ai.goal.SwimGoal;
 import net.minecraft.entity.ai.goal.WanderAroundFarGoal;
 import net.minecraft.entity.attribute.DefaultAttributeContainer;
 import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.mob.PathAwareEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
@@ -28,7 +28,7 @@ public class AnimeGuestEntity extends PathAwareEntity {
     }
 
     public static DefaultAttributeContainer.Builder createAttributes() {
-        return PathAwareEntity.createMobAttributes()
+        return MobEntity.createMobAttributes()
             .add(EntityAttributes.GENERIC_MAX_HEALTH, 28.0)
             .add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.27)
             .add(EntityAttributes.GENERIC_FOLLOW_RANGE, 24.0);
@@ -74,13 +74,7 @@ public class AnimeGuestEntity extends PathAwareEntity {
                 Text.literal(profile.name() + ": " + profile.greeting() + " [" + relationship + "]"),
                 false
             );
-            player.getItemCooldownManager().set(player.getStackInHand(hand).getItem(), 10);
         }
         return ActionResult.SUCCESS;
-    }
-
-    @Override
-    public boolean canPickUpItem(ItemStack stack) {
-        return false;
     }
 }
