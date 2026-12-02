@@ -101,7 +101,7 @@ def anime_roster_commands() -> dict[str, list[str]]:
         ],
         "naruto": [
             ("Naruto Uzumaki", "hero_guest", "farmer", 0, 0),
-            ("Sasuke Uchiha", "rival_guest", "weaponsmith", 2, 0),
+            ("Sasuke Uchiha", "rival_guest", "toolsmith", 2, 0),
         ],
         "demon_slayer": [
             ("Tanjiro Kamado", "hero_guest", "shepherd", 0, 0),
@@ -109,7 +109,7 @@ def anime_roster_commands() -> dict[str, list[str]]:
         ],
         "one_piece": [
             ("Monkey D. Luffy", "hero_guest", "farmer", 0, 0),
-            ("Roronoa Zoro", "rival_guest", "weaponsmith", 2, 0),
+            ("Roronoa Zoro", "rival_guest", "toolsmith", 2, 0),
             ("Nami", "hero_guest", "cartographer", 4, 0),
             ("Marshall D. Teach", "antagonist_guest", "cleric", 6, 0),
         ],
