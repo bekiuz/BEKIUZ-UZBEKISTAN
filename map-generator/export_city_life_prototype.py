@@ -85,11 +85,7 @@ def npc_commands() -> list[str]:
 
 
 def anime_roster_commands() -> dict[str, list[str]]:
-    """Create anime-inspired named guest/antagonist NPCs using Vanilla villagers.
-
-    Characters are represented as non-combat town visitors. Vanilla datapacks do
-    not provide custom skeletal animation or copyrighted character models.
-    """
+    """Create anime-inspired named guest/antagonist NPCs using Vanilla villagers."""
     roster = {
         "jujutsu_kaisen": [
             ("Yuji Itadori", "fighter_guest", "butcher", 0, 0),
@@ -100,7 +96,7 @@ def anime_roster_commands() -> dict[str, list[str]]:
         ],
         "solo_leveling": [
             ("Sung Jinwoo", "hero_guest", "armorer", 0, 0),
-            ("Cha Hae-In", "hero_guest", " librarian", 2, 0),
+            ("Cha Hae-In", "hero_guest", "librarian", 2, 0),
             ("Igris", "guardian_guest", "mason", 4, 0),
             ("Beru", "antagonist_guest", "fletcher", 6, 0),
         ],
@@ -117,13 +113,11 @@ def anime_roster_commands() -> dict[str, list[str]]:
     for series, characters in roster.items():
         lines = [f"# {series.replace('_', ' ').title()} — anime mehmon NPC'lari"]
         for name, role, profession, x, z in characters:
-            safe_profession = profession.strip()
-            tag = f"anime_{role}"
             nbt = (
-                "{VillagerData:{type:\\"minecraft:plains\\","
-                f"profession:\\"minecraft:{safe_profession}\\",level:2}},"
-                f"CustomName:'{{\\"text\\":\\"{name}\\"}}',"
-                f"Tags:[\\"bekiuz_anime_guest\\",\\"{tag}\\",\\"series_{series}\\"],"
+                "{VillagerData:{type:\"minecraft:plains\","
+                f"profession:\"minecraft:{profession}\",level:2}},"
+                f"CustomName:'{{\"text\":\"{name}\"}}',"
+                f"Tags:[\"bekiuz_anime_guest\",\"anime_{role}\",\"series_{series}\"],"
                 "PersistenceRequired:1b,Silent:1b"
             )
             lines.append(f"summon minecraft:villager ~{x} ~1 ~{z} {nbt}")
@@ -139,19 +133,19 @@ def write_anime_roster(functions_root: Path) -> dict:
     character_count = 0
     for series, commands in roster.items():
         (anime_dir / f"{series}.mcfunction").write_text(
-            "\\n".join(commands) + "\\n", encoding="utf-8"
+            "\n".join(commands) + "\n", encoding="utf-8"
         )
         series_functions.append(f"bekiuz:anime/{series}")
         character_count += len(commands) - 1
     (anime_dir / "all.mcfunction").write_text(
-        "\\n".join(f"function {name}" for name in series_functions) + "\\n",
+        "\n".join(f"function {name}" for name in series_functions) + "\n",
         encoding="utf-8",
     )
-    (anime_dir / "aura_demo.mcfunction").write_text("\\n".join([
-        "# Xavfsiz vizual effekt: mehmon NPC'lar atrofida sehrli zarrachalar.",
+    (anime_dir / "aura_demo.mcfunction").write_text("\n".join([
+        "# Xavfsiz vizual effekt: anime mehmonlari atrofida zarrachalar.",
         "execute as @e[type=minecraft:villager,tag=bekiuz_anime_guest] at @s run particle minecraft:enchant ~ ~1 ~ 0.45 0.7 0.45 0.02 8 force",
         "execute as @e[type=minecraft:villager,tag=anime_antagonist_guest] at @s run particle minecraft:witch ~ ~1 ~ 0.35 0.55 0.35 0.01 5 force",
-    ]) + "\\n", encoding="utf-8")
+    ]) + "\n", encoding="utf-8")
     return {
         "series": list(roster),
         "character_count": character_count,
@@ -159,9 +153,9 @@ def write_anime_roster(functions_root: Path) -> dict:
         "aura_demo_function": "bekiuz:anime/aura_demo",
         "characters_are_vanilla_villager_representations": True,
         "limitations": [
-            "These are named Vanilla villager representations, not custom anime models or skeletal animations.",
-            "NPCs are non-combat guests; antagonist labels and aura particles are visual/story roles only.",
-            "Custom skins, voice acting, licensed models and advanced AI are not included.",
+            "Named Vanilla villager representations only; no custom anime models or skeletal animations.",
+            "Antagonists are story-role NPCs, not combat AI.",
+            "Custom skins, voice acting and licensed models are not included.",
         ],
     }
 
