@@ -66,10 +66,14 @@ def npc_commands() -> list[str]:
     ]
     commands = ["# Aholi — Vanilla villager kasblari"]
     for name, profession, x, z in residents:
+        # JSON-encode the display name so quotes and Unicode remain valid NBT text.
+        custom_name = json.dumps({"text": name}, ensure_ascii=False, separators=(",", ":"))
         nbt = (
-            "{VillagerData:{type:\"minecraft:plains\","
-            f"profession:\"minecraft:{profession}\",level:2}},"
-            f"CustomName:'{{\"text\":\"{name}\"}}',PersistenceRequired:1b}}"
+            '{VillagerData:{type:"minecraft:plains",'
+            f'profession:"minecraft:{profession}",level:2'
+            '},CustomName:'
+            + "'" + custom_name + "'"
+            + ',PersistenceRequired:1b}'
         )
         commands.append(f"summon minecraft:villager ~{x} ~1 ~{z} {nbt}")
     commands += [
